@@ -98,6 +98,12 @@ export function ScoutScheduleTab() {
   }, [schedule])
 
   const shifts = schedule && myId ? personalShifts(schedule, myId) : []
+  // Horario general: los partidos ya jugados se esconden hasta pedirlos.
+  const [showPlayed, setShowPlayed] = useState(false)
+  const playedSet = useMemo(
+    () => new Set(matches.filter((m) => m.redScore !== null || m.blueScore !== null).map((m) => m.matchNumber)),
+    [matches],
+  )
   const subtitle = schedule ? `${schedule.eventId.toUpperCase()} · ${team.name} ${team.number}` : ''
   const unassigned = schedule?.assignments.filter((a) => !a.scoutId).length ?? 0
   const [now] = useState(() => Date.now())
@@ -182,11 +188,13 @@ export function ScoutScheduleTab() {
                   <div className="flex flex-col gap-3">
                     {shifts.map((s, i) => {
                       const current = s.start && s.end && now >= s.start - 15 * 60e3 && now <= s.end + 10 * 60e3
+                      const past = !!s.end && now > s.end + 10 * 60e3
                       return (
-                        <div key={s.block} className={`flex flex-col gap-1.5 rounded-xl bg-n27 p-3 ${current ? 'outline outline-2 outline-acc' : ''}`}>
+                        <div key={s.block} className={`flex flex-col gap-1.5 rounded-xl bg-n27 p-3 ${current ? 'outline outline-2 outline-acc' : ''} ${past ? 'opacity-55' : ''}`}>
                           <span className="text-sm font-extrabold">
                             Turno {i + 1} · {hm(s.start)}–{hm(s.end)}
-                            {current && <span className="ml-2 text-acc-t">AHORA</span>}
+                            {current && <span className="tk-label ml-2 text-[10px] text-acc-t">Ahora</span>}
+                            {past && <span className="ml-2 text-xs font-semibold text-n75">· terminado</span>}
                           </span>
                           {s.rows.map((r) => (
                             <div key={r.matchNumber} className="grid grid-cols-[48px_84px_64px_minmax(0,1fr)] items-center gap-2 text-[15px]">
@@ -357,8 +365,13 @@ export function ScoutScheduleTab() {
               equipos más importantes.
             </p>
           )}
+          {!showPlayed && byMatch.some(([n]) => playedSet.has(n)) && (
+            <button className={`${btn} w-fit`} onClick={() => setShowPlayed(true)}>
+              Mostrar jugados ({byMatch.filter(([n]) => playedSet.has(n)).length})
+            </button>
+          )}
           <div className="flex flex-col gap-1.5">
-            {byMatch.map(([n, rows]) => (
+            {byMatch.filter(([n]) => showPlayed || !playedSet.has(n)).map(([n, rows]) => (
               <div key={n} className="grid grid-cols-[44px_76px_minmax(0,1fr)] items-start gap-2.5 rounded-xl bg-n215 px-3 py-2.5">
                 <span className="font-mono font-bold">P{n}</span>
                 <span className="font-mono text-sm">{hm(rows[0]?.time ?? null)}</span>

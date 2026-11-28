@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircleIcon, ClockIcon, CloudArrowDownIcon, WarningIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, CheckCircleIcon, ClockIcon, CloudArrowDownIcon, WarningIcon } from '@phosphor-icons/react'
 import { matchTimeLabel, useMatchTimes } from '../lib/matchTime'
 import { useScoutStore } from '../store/useScoutStore'
 import { useEventStore } from '../store/useEventStore'
@@ -27,93 +27,126 @@ export function EventsTab() {
     .filter((m) => !onlyUs || m.red.includes(us) || m.blue.includes(us))
   // Siguiente partido = el primero que todavía no tiene resultado publicado.
   const nextNumber = schedule.find((m) => m.redScore === null && m.blueScore === null)?.matchNumber
+  // Los ya jugados se esconden hasta pedirlos: lo que importa en la arena es lo que viene.
+  const [showPlayed, setShowPlayed] = useState(false)
+  const played = schedule.filter((m) => m.redScore !== null || m.blueScore !== null)
+  const hiddenPlayed = !showPlayed && nextNumber !== undefined ? played.length : 0
+  const visible = hiddenPlayed ? schedule.filter((m) => !played.includes(m)) : schedule
+  // Sin datos o con un error, las fuentes van arriba (hay que arreglarlas primero).
+  const sourcesFirst = !lastSyncedAt || !!error
+  const [sourcesOpen, setSourcesOpen] = useState(!lastSyncedAt || !!error || !!scheduleError)
+
+  const sourcesBlock = (
+      <>
+      {/* Fuentes de datos: abiertas mientras no haya datos o haya un error; ya sincronizado, se pliegan al final */}
+      <details
+        open={sourcesOpen}
+        onToggle={(e) => setSourcesOpen((e.currentTarget as HTMLDetailsElement).open)}
+        className="group flex flex-col gap-4"
+      >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-[14px] bg-n215 px-[18px] py-3">
+          <span className="flex min-w-0 flex-col">
+            <span className="text-lg font-bold">Fuentes de datos</span>
+            <span className="truncate text-xs text-n75">
+              {frc ? 'The Blue Alliance' : 'FTCScout'} · Nexus
+              {lastSyncedAt ? ` · sincronizado ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' · sin sincronizar'}
+            </span>
+          </span>
+          <CaretDownIcon size={20} className="shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-4">
+          <section className="flex flex-col gap-3.5 rounded-[18px] bg-n215 p-[18px]">
+            <div className="flex items-center gap-2.5">
+              <CloudArrowDownIcon size={24} weight="duotone" className="text-acc-t" />
+              <span className="text-lg font-bold">{frc ? 'The Blue Alliance' : 'FTCScout'}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {frc ? (
+                <>
+                  <Field label="Clave de API">
+                    <input className={inputCls} value={tbaApiKey} onChange={(e) => setTbaApiKey(e.target.value)} placeholder="X-TBA-Auth-Key" />
+                  </Field>
+                  <Field label="Clave del evento">
+                    <input className={`${inputCls} uppercase`} value={tbaEventKey} onChange={(e) => setTbaEventKey(e.target.value.toLowerCase())} placeholder="2026MXMO" />
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field label="Temporada">
+                    <input className={inputCls} type="number" value={ftcSeason} onChange={(e) => setFtcSeason(Number(e.target.value))} />
+                  </Field>
+                  <Field label="Código de evento">
+                    <input className={`${inputCls} uppercase`} value={ftcEventCode} onChange={(e) => setFtcEventCode(e.target.value)} placeholder="USTXCMPCA" />
+                  </Field>
+                </>
+              )}
+            </div>
+            {frc && (
+              <p className="text-xs text-n75">
+                La clave se obtiene gratis en{' '}
+                <a className="text-acc-t underline" href="https://www.thebluealliance.com/account" target="_blank" rel="noreferrer">
+                  thebluealliance.com/account
+                </a>{' '}
+                → "Read API Keys". Se guarda solo en este dispositivo.
+              </p>
+            )}
+            <button
+              className="flex min-h-14 items-center justify-center gap-2.5 rounded-[14px] bg-acc font-extrabold text-on-acc disabled:opacity-40"
+              disabled={syncing || !code || (frc && !tbaApiKey)}
+              onClick={frc ? syncFrc : syncFtc}
+            >
+              {frc ? 'Sincronizar con TBA' : 'Sincronizar con FTCScout'}
+            </button>
+
+            {syncing ? (
+              <p className="flex items-center gap-2.5 text-sm text-n75">
+                <Spinner />
+                Sincronizando…
+              </p>
+            ) : error ? (
+              <p className="flex items-start gap-2.5 rounded-xl bg-bad-t p-3 text-sm">
+                <WarningIcon size={18} weight="duotone" className="mt-0.5 shrink-0" />
+                {error} Lo ya guardado no se pierde.
+              </p>
+            ) : lastSyncedAt ? (
+              <p className="flex items-center gap-2.5 text-sm text-grn">
+                <CheckCircleIcon size={18} weight="fill" className="shrink-0" />
+                {matches.length} partidos del cronograma cargados · {code.toUpperCase()}
+              </p>
+            ) : (
+              <p className="text-sm text-n75">Sin datos oficiales cargados. Sincroniza cuando tengas internet.</p>
+            )}
+
+            {/* El cronograma puede fallar o no estar publicado aunque equipos y rankings sí bajen */}
+            {!syncing && scheduleError && (
+              <p className="flex items-start gap-2.5 rounded-xl bg-warn-t p-3 text-sm">
+                <WarningIcon size={18} weight="duotone" className="mt-0.5 shrink-0 text-warn" />
+                {scheduleError}
+              </p>
+            )}
+            {!syncing && lastSyncedAt && !scheduleError && !error && matches.length === 0 && (
+              <p className="flex items-start gap-2.5 rounded-xl bg-warn-t p-3 text-sm">
+                <WarningIcon size={18} weight="duotone" className="mt-0.5 shrink-0 text-warn" />
+                El evento sincronizó, pero todavía no hay cronograma publicado. El autocompletado empezará a funcionar cuando lo
+                publiquen (vuelve a sincronizar).
+              </p>
+            )}
+            {lastSyncedAt && <p className="text-xs text-n75">Última sincronización: {new Date(lastSyncedAt).toLocaleString()}</p>}
+          </section>
+
+          <NexusPanel />
+        </div>
+        </div>
+      </details>
+      </>
+  )
 
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 text-left sm:p-6">
       <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Eventos</h1>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-4">
-        <section className="flex flex-col gap-3.5 rounded-[18px] bg-n215 p-[18px]">
-          <div className="flex items-center gap-2.5">
-            <CloudArrowDownIcon size={24} weight="duotone" className="text-acc-t" />
-            <span className="text-lg font-bold">{frc ? 'The Blue Alliance' : 'FTCScout'}</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {frc ? (
-              <>
-                <Field label="Clave de API">
-                  <input className={inputCls} value={tbaApiKey} onChange={(e) => setTbaApiKey(e.target.value)} placeholder="X-TBA-Auth-Key" />
-                </Field>
-                <Field label="Clave del evento">
-                  <input className={`${inputCls} uppercase`} value={tbaEventKey} onChange={(e) => setTbaEventKey(e.target.value.toLowerCase())} placeholder="2026MXMO" />
-                </Field>
-              </>
-            ) : (
-              <>
-                <Field label="Temporada">
-                  <input className={inputCls} type="number" value={ftcSeason} onChange={(e) => setFtcSeason(Number(e.target.value))} />
-                </Field>
-                <Field label="Código de evento">
-                  <input className={`${inputCls} uppercase`} value={ftcEventCode} onChange={(e) => setFtcEventCode(e.target.value)} placeholder="USTXCMPCA" />
-                </Field>
-              </>
-            )}
-          </div>
-          {frc && (
-            <p className="text-xs text-n75">
-              La clave se obtiene gratis en{' '}
-              <a className="text-acc-t underline" href="https://www.thebluealliance.com/account" target="_blank" rel="noreferrer">
-                thebluealliance.com/account
-              </a>{' '}
-              → "Read API Keys". Se guarda solo en este dispositivo.
-            </p>
-          )}
-          <button
-            className="flex min-h-14 items-center justify-center gap-2.5 rounded-[14px] bg-acc font-extrabold text-on-acc disabled:opacity-40"
-            disabled={syncing || !code || (frc && !tbaApiKey)}
-            onClick={frc ? syncFrc : syncFtc}
-          >
-            {frc ? 'Sincronizar con TBA' : 'Sincronizar con FTCScout'}
-          </button>
-
-          {syncing ? (
-            <p className="flex items-center gap-2.5 text-sm text-n75">
-              <Spinner />
-              Sincronizando…
-            </p>
-          ) : error ? (
-            <p className="flex items-start gap-2.5 rounded-xl bg-bad-t p-3 text-sm">
-              <WarningIcon size={18} weight="duotone" className="mt-0.5 shrink-0" />
-              {error} Lo ya guardado no se pierde.
-            </p>
-          ) : lastSyncedAt ? (
-            <p className="flex items-center gap-2.5 text-sm text-grn">
-              <CheckCircleIcon size={18} weight="fill" className="shrink-0" />
-              {matches.length} partidos del cronograma cargados · {code.toUpperCase()}
-            </p>
-          ) : (
-            <p className="text-sm text-n75">Sin datos oficiales cargados. Sincroniza cuando tengas internet.</p>
-          )}
-
-          {/* El cronograma puede fallar o no estar publicado aunque equipos y rankings sí bajen */}
-          {!syncing && scheduleError && (
-            <p className="flex items-start gap-2.5 rounded-xl bg-warn-t p-3 text-sm">
-              <WarningIcon size={18} weight="duotone" className="mt-0.5 shrink-0 text-warn" />
-              {scheduleError}
-            </p>
-          )}
-          {!syncing && lastSyncedAt && !scheduleError && !error && matches.length === 0 && (
-            <p className="flex items-start gap-2.5 rounded-xl bg-warn-t p-3 text-sm">
-              <WarningIcon size={18} weight="duotone" className="mt-0.5 shrink-0 text-warn" />
-              El evento sincronizó, pero todavía no hay cronograma publicado. El autocompletado empezará a funcionar cuando lo
-              publiquen (vuelve a sincronizar).
-            </p>
-          )}
-          {lastSyncedAt && <p className="text-xs text-n75">Última sincronización: {new Date(lastSyncedAt).toLocaleString()}</p>}
-        </section>
-
-        <NexusPanel />
-      </div>
+{sourcesFirst && sourcesBlock}
 
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -131,9 +164,14 @@ export function EventsTab() {
             </button>
           )}
         </div>
+        {hiddenPlayed > 0 && (
+          <button className="min-h-11 w-fit rounded-[10px] border border-n33 px-3.5 text-sm font-semibold" onClick={() => setShowPlayed(true)}>
+            Mostrar jugados ({hiddenPlayed})
+          </button>
+        )}
         {schedule.length > 0 ? (
           <div className="flex flex-col gap-1.5">
-            {schedule.map((m) => {
+            {visible.map((m) => {
               const t = timeOf(m.matchNumber)
               const ours = m.red.includes(us) || m.blue.includes(us)
               const isNext = m.matchNumber === nextNumber
@@ -147,12 +185,12 @@ export function EventsTab() {
               return (
                 <div
                   key={m.matchNumber}
-                  className={`grid grid-cols-[48px_84px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-3 py-2.5 text-[15px] ${isNext ? 'outline outline-2 outline-acc' : ''} ${ours ? 'bg-acc/10' : 'bg-n215'} ${played ? 'opacity-75' : ''}`}
+                  className={`grid grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-3 py-2.5 text-[15px] ${isNext ? 'outline outline-2 outline-acc' : ''} ${ours ? 'bg-acc/10' : 'bg-n215'} ${played ? 'opacity-75' : ''}`}
                 >
-                  <span className="font-mono font-bold">P{m.matchNumber}</span>
                   <span className="flex flex-col leading-tight">
-                    <span className="font-mono text-sm font-bold">{t ? matchTimeLabel(t) : '—'}</span>
-                    {isNext && <span className="text-[11px] font-extrabold uppercase text-acc-t">Siguiente</span>}
+                    <span className="font-mono text-base font-bold">P{m.matchNumber}</span>
+                    <span className="whitespace-nowrap font-mono text-xs text-n75">{t ? matchTimeLabel(t) : '—'}</span>
+                    {isNext && <span className="tk-label mt-0.5 text-[10px] text-acc-t">Siguiente</span>}
                   </span>
                   <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
                     <span className="flex flex-wrap gap-2 rounded-lg bg-bad-t px-2 py-0.5">{teamsOf(m.red)}</span>
@@ -181,7 +219,7 @@ export function EventsTab() {
         <h2 className="text-lg font-bold">Rankings oficiales</h2>
         {rankings.length > 0 ? (
           <div className="overflow-hidden rounded-2xl bg-n215">
-            <div className="grid grid-cols-[44px_80px_minmax(0,1fr)_80px_56px] gap-2 bg-n19 px-3.5 py-3 text-xs font-bold text-n75">
+            <div className="grid grid-cols-[30px_52px_minmax(0,1fr)_58px_42px] sm:grid-cols-[44px_80px_minmax(0,1fr)_80px_56px] gap-2 bg-n19 px-3.5 py-3 text-xs font-bold text-n75">
               <span>#</span>
               <span>Equipo</span>
               <span>Nombre</span>
@@ -191,7 +229,7 @@ export function EventsTab() {
             {rankings.map((r) => (
               <div
                 key={r.teamNumber}
-                className={`grid grid-cols-[44px_80px_minmax(0,1fr)_80px_56px] items-center gap-2 px-3.5 py-3 text-[15px] ${r.teamNumber === us ? 'bg-acc/10' : ''}`}
+                className={`grid grid-cols-[30px_52px_minmax(0,1fr)_58px_42px] sm:grid-cols-[44px_80px_minmax(0,1fr)_80px_56px] items-center gap-2 px-3.5 py-3 text-[15px] ${r.teamNumber === us ? 'bg-acc/10' : ''}`}
               >
                 <span className="font-mono font-bold text-n75">{r.rank}</span>
                 <span className="font-mono font-bold">{r.teamNumber}</span>
@@ -207,6 +245,7 @@ export function EventsTab() {
           <div className="rounded-2xl border border-dashed border-n33 p-6 text-n75">Los rankings aparecen después de sincronizar el evento.</div>
         )}
       </section>
+{!sourcesFirst && sourcesBlock}
     </div>
   )
 }

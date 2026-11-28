@@ -226,7 +226,7 @@ export function MatchForm() {
         <div data-chrome className="tk-space relative flex min-h-[84px] items-center gap-3.5 overflow-hidden rounded-[18px] bg-brand px-[18px] py-3.5">
           <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="tk-label text-[11px] text-n75">{team.name}</span>
-            <span className="tk-display text-[28px] font-bold leading-tight">
+            <span className="tk-display text-[22px] font-bold leading-tight sm:text-[28px]">
               {config.gameName} · Partido {m || '—'}
             </span>
             {when && <span className="font-mono text-sm font-bold text-n75">{when}</span>}
