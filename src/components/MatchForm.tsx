@@ -17,6 +17,7 @@ import { TeamPicker } from './TeamPicker'
 import { QrCode } from './QrCode'
 import { compressMatch } from '../lib/qr'
 import { findMatchAutofill } from '../lib/matchLookup'
+import { matchTimeLabel, useMatchTimes } from '../lib/matchTime'
 import type { GameField } from '../types/gameConfig'
 import type { MatchEntry } from '../lib/db'
 
@@ -42,6 +43,7 @@ export function MatchForm() {
   const eventTeams = useEventStore((s) => s.teams)
   const [phaseIdx, setPhaseIdx] = useState(0)
   const team = useTeam()
+  const timeOf = useMatchTimes()
 
   // 'pit' vive en su propia pestaña (un reporte por equipo por temporada, no
   // por partido) — no debe aparecer también aquí en el formulario de partido.
@@ -164,6 +166,7 @@ export function MatchForm() {
   else status = { text: `El equipo ${t} no juega en el partido ${m}. Revisa el número.`, tone: 'warn' }
   const StatusIcon = status.tone === 'ok' ? LinkIcon : status.tone === 'warn' ? WarningIcon : InfoIcon
   const mates = round && side ? round[side].filter((n) => String(n) !== t) : []
+  const when = m ? matchTimeLabel(timeOf(m)) : ''
 
   // Resumen (compu): valores de los campos numéricos + puntos estimados si el config trae "points"
   const summaryFields = config.fields.filter(
@@ -211,6 +214,7 @@ export function MatchForm() {
             <span className="text-2xl font-extrabold leading-tight [font-stretch:70%]">
               {config.gameName} · Partido {m || '—'}
             </span>
+            {when && <span className="font-mono text-sm font-bold text-n75">{when}</span>}
           </div>
           <span className="tk-maya relative z-10 text-[26px] tracking-[4px]" aria-hidden>
             {mayaGlyphs(team.number).join('')}
@@ -401,6 +405,7 @@ export function MatchForm() {
       <aside className="sticky top-4 hidden flex-col gap-4 rounded-[18px] bg-n215 p-5 desk:flex">
         <span className="text-[13px] text-n75">
           Resumen · P{m || '—'} · {t || '—'}
+          {when && ` · ${when}`}
         </span>
         {hasPoints && (
           <div className="flex items-baseline gap-2">
@@ -432,6 +437,7 @@ export function MatchForm() {
           <p className="relative text-[17px] text-n75">
             Partido <b className="font-mono text-fg">{savedMatch.matchNumber}</b> · Equipo{' '}
             <b className="font-mono text-fg">{savedMatch.teamNumber}</b>
+            {timeOf(savedMatch.matchNumber) && ` · ${matchTimeLabel(timeOf(savedMatch.matchNumber))}`}
           </p>
           <div className="relative rounded-[14px] bg-white p-3.5">
             <QrCode text={compressMatch(savedMatch)} />
@@ -448,7 +454,8 @@ export function MatchForm() {
                   setSavedMatch(null)
                 }}
               >
-                Siguiente partido ({Number(savedMatch.matchNumber) + 1})
+                Siguiente partido ({Number(savedMatch.matchNumber) + 1}
+                {timeOf(Number(savedMatch.matchNumber) + 1) && ` · ${matchTimeLabel(timeOf(Number(savedMatch.matchNumber) + 1))}`})
               </button>
             )}
             <button className="min-h-14 rounded-[14px] bg-n27 font-bold" onClick={() => setSavedMatch(null)}>
