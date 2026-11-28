@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useScoutStore } from '../store/useScoutStore'
 import { useEventStore } from '../store/useEventStore'
+import { useScheduleStore } from '../store/useScheduleStore'
+import { sameScout } from '../lib/scoutSchedule'
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -34,7 +36,10 @@ export function MatchForm() {
   const { config, matches, addMatch } = useScoutStore()
   const [matchNumber, setMatchNumber] = useState('')
   const [teamNumber, setTeamNumber] = useState('')
-  const [scoutName, setScoutName] = useState('')
+  // Si el dispositivo ya eligió su ID en Horario, ese es el nombre de Scout (columna scoutName del CSV).
+  const [scoutName, setScoutName] = useState(() => useScheduleStore.getState().myId)
+  const schedule = useScheduleStore((s) => s.schedule)
+  const myId = useScheduleStore((s) => s.myId)
   const [values, setValues] = useState<Record<string, number | boolean | string>>({})
   const [savedMatch, setSavedMatch] = useState<MatchEntry | null>(null)
   const [saving, setSaving] = useState(false)
@@ -168,6 +173,16 @@ export function MatchForm() {
   const mates = round && side ? round[side].filter((n) => String(n) !== t) : []
   const when = m ? matchTimeLabel(timeOf(m)) : ''
 
+  // Horario de scouting: qué robot le toca a este scout (en este partido, o el siguiente pendiente).
+  const me = scoutName.trim() || myId
+  const myRows = schedule && me ? schedule.assignments.filter((a) => a.scoutId && sameScout(a.scoutId, me)) : []
+  const myTurn = m
+    ? myRows.find((a) => String(a.matchNumber) === m)
+    : myRows
+        .slice()
+        .sort((a, b) => a.matchNumber - b.matchNumber)
+        .find((a) => !matches.some((x) => x.matchNumber === String(a.matchNumber) && x.teamNumber === String(a.teamNumber)))
+
   // Resumen (compu): valores de los campos numéricos + puntos estimados si el config trae "points"
   const summaryFields = config.fields.filter(
     (f) => f.phase !== 'pit' && ['counter', 'toggle', 'rating', 'dropdown'].includes(f.type),
@@ -251,6 +266,19 @@ export function MatchForm() {
             </label>
           ))}
         </div>
+
+        {myTurn && !(String(myTurn.matchNumber) === m && String(myTurn.teamNumber) === t) && (
+          <button
+            className="flex min-h-12 items-center gap-2 rounded-xl bg-acc/15 px-3.5 text-left text-sm font-bold"
+            onClick={() => {
+              setMatchNumber(String(myTurn.matchNumber))
+              setTeamNumber(String(myTurn.teamNumber))
+            }}
+          >
+            Según tu horario te toca: P{myTurn.matchNumber} · equipo {myTurn.teamNumber} ({myTurn.alliance === 'red' ? 'Roja' : 'Azul'}{' '}
+            {myTurn.station}) — tocar para llenar
+          </button>
+        )}
 
         <TeamPicker value={teamNumber} onPick={setTeamNumber} />
 
