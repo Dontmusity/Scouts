@@ -3,6 +3,16 @@ import { persist } from 'zustand/middleware'
 import type { EventTeam, EventRanking, EventMatch } from '../types/tba'
 import { fetchTbaTeams, fetchTbaRankings, fetchTbaMatches } from '../lib/tbaApi'
 import { fetchFtcEventTeams, fetchFtcEventRankings, fetchFtcEventMatches } from '../lib/ftcScoutApi'
+import { fetchToaTeams, fetchToaRankings, fetchToaMatches } from '../lib/toaApi'
+
+/** Fuente de datos para FTC: FTCScout (por defecto, sin llave) o The Orange Alliance. */
+export type FtcSource = 'ftcscout' | 'toa'
+
+/** Clave del evento activo según liga y fuente (para picklist, horario y nombres de archivo). */
+export const activeEventId = (
+  s: { tbaEventKey: string; ftcEventCode: string; ftcSource: FtcSource; toaEventKey: string },
+  mode: 'FRC' | 'FTC',
+): string => (mode === 'FRC' ? s.tbaEventKey : s.ftcSource === 'toa' ? s.toaEventKey : s.ftcEventCode)
 
 // fetch() rechaza con un TypeError genérico ("Failed to fetch" / "NetworkError…")
 // cuando no hay conexión — sin esto, ese texto en inglés se mostraba tal cual.
@@ -23,6 +33,11 @@ interface EventState {
   tbaEventKey: string
   ftcSeason: number
   ftcEventCode: string
+  ftcSource: FtcSource
+  /** Llave personal de The Orange Alliance — solo vive en este dispositivo. */
+  toaApiKey: string
+  /** Clave de evento de TOA, p. ej. "2425-USCA-SDQ1". */
+  toaEventKey: string
   teams: EventTeam[]
   rankings: EventRanking[]
   matches: EventMatch[]
@@ -39,6 +54,9 @@ interface EventState {
   setTbaEventKey: (key: string) => void
   setFtcSeason: (season: number) => void
   setFtcEventCode: (code: string) => void
+  setFtcSource: (source: FtcSource) => void
+  setToaApiKey: (key: string) => void
+  setToaEventKey: (key: string) => void
   syncFrc: () => Promise<void>
   syncFtc: () => Promise<void>
 }
@@ -50,6 +68,9 @@ export const useEventStore = create<EventState>()(
       tbaEventKey: '',
       ftcSeason: new Date().getMonth() >= 8 ? new Date().getFullYear() : new Date().getFullYear() - 1,
       ftcEventCode: '',
+      ftcSource: 'ftcscout',
+      toaApiKey: '',
+      toaEventKey: '',
       teams: [],
       rankings: [],
       matches: [],
@@ -62,6 +83,9 @@ export const useEventStore = create<EventState>()(
       setTbaEventKey: (tbaEventKey) => set({ tbaEventKey }),
       setFtcSeason: (ftcSeason) => set({ ftcSeason }),
       setFtcEventCode: (ftcEventCode) => set({ ftcEventCode }),
+      setFtcSource: (ftcSource) => set({ ftcSource }),
+      setToaApiKey: (toaApiKey) => set({ toaApiKey }),
+      setToaEventKey: (toaEventKey) => set({ toaEventKey: toaEventKey.trim().toUpperCase() }),
 
       syncFrc: async () => {
         const { tbaApiKey, tbaEventKey } = get()
@@ -80,15 +104,24 @@ export const useEventStore = create<EventState>()(
       },
 
       syncFtc: async () => {
-        const { ftcSeason, ftcEventCode } = get()
-        if (!ftcEventCode) return
+        const { ftcSeason, ftcEventCode, ftcSource, toaApiKey, toaEventKey } = get()
+        const viaToa = ftcSource === 'toa'
+        if (viaToa ? !toaApiKey || !toaEventKey : !ftcEventCode) return
         set({ syncing: true, error: null, scheduleError: null })
         try {
-          const [teams, rankings, schedule] = await Promise.all([
-            fetchFtcEventTeams(ftcSeason, ftcEventCode),
-            fetchFtcEventRankings(ftcSeason, ftcEventCode).catch(() => []),
-            fetchFtcEventMatches(ftcSeason, ftcEventCode).then(ok, fail),
-          ])
+          const [teams, rankings, schedule] = await Promise.all(
+            viaToa
+              ? ([
+                  fetchToaTeams(toaEventKey, toaApiKey),
+                  fetchToaRankings(toaEventKey, toaApiKey).catch(() => []),
+                  fetchToaMatches(toaEventKey, toaApiKey).then(ok, fail),
+                ] as const)
+              : ([
+                  fetchFtcEventTeams(ftcSeason, ftcEventCode),
+                  fetchFtcEventRankings(ftcSeason, ftcEventCode).catch(() => []),
+                  fetchFtcEventMatches(ftcSeason, ftcEventCode).then(ok, fail),
+                ] as const),
+          )
           set({ teams, rankings, ...schedule, lastSyncedAt: Date.now(), syncing: false })
         } catch (e) {
           set({ error: friendlyError(e), syncing: false })

@@ -8,13 +8,13 @@ import {
   HardDrivesIcon,
   ListChecksIcon,
   UserListIcon,
-  WifiSlashIcon,
   WrenchIcon,
   type Icon,
 } from '@phosphor-icons/react'
 import { useScoutStore } from './store/useScoutStore'
 import { usePitStore } from './store/usePitStore'
 import { useDisplayPrefsStore } from './store/useDisplayPrefsStore'
+import { useOnline } from './lib/useOnline'
 import { BRAND, useTeam, mayaGlyphs } from './data/team'
 import { MatchForm } from './components/MatchForm'
 import { ConfigEditor } from './components/ConfigEditor'
@@ -43,12 +43,20 @@ export default function App() {
   const initPit = usePitStore((s) => s.init)
   const { theme, accFRC, accFTC } = useDisplayPrefsStore()
   const team = useTeam()
+  const online = useOnline()
   const [tab, setTab] = useState<Tab>('scout')
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
 
   useEffect(() => {
     init()
   }, [init])
+
+  // "Escutear →" desde Horario abre Scouting (MatchForm llena partido y equipo con el mismo evento)
+  useEffect(() => {
+    const go = () => setTab('scout')
+    window.addEventListener('tk:goto-scout', go)
+    return () => window.removeEventListener('tk:goto-scout', go)
+  }, [])
 
   useEffect(() => {
     if (loaded) initPit()
@@ -70,7 +78,7 @@ export default function App() {
     team.number === BRAND.number ? (
       <img src={logoStar} alt={BRAND.name} className="h-11 w-11 shrink-0 object-contain" />
     ) : (
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[11px] font-extrabold text-brand [font-stretch:62%]">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-extrabold text-brand">
         {team.number}
       </div>
     )
@@ -94,7 +102,7 @@ export default function App() {
     return (
       <button
         key={t.id}
-        className={`flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-bold ${tone}`}
+        className={`flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-xs font-bold ${tone}`}
         onClick={() => setTab(t.id)}
       >
         <span className={`flex h-[30px] w-[52px] items-center justify-center rounded-full ${active ? 'bg-n27' : ''}`}>{icon}</span>
@@ -104,7 +112,7 @@ export default function App() {
   }
 
   return (
-    <div className="tk-space min-h-screen bg-n12 text-fg sm:flex">
+    <div className="tk-root tk-space min-h-screen text-fg sm:flex">
       {/* iPad: riel angosto · compu (≥1080): riel ancho con marca */}
       <aside data-chrome className="tk-space sticky top-0 hidden h-screen shrink-0 flex-col bg-brand p-3 sm:flex sm:w-24 desk:w-60">
         {/* iPad: solo el logo arriba */}
@@ -112,14 +120,14 @@ export default function App() {
         <nav className="flex flex-col gap-1 desk:hidden">{tabs.map((t) => navButton(t, 'rail'))}</nav>
         <nav className="hidden flex-col gap-1 desk:flex">{tabs.map((t) => navButton(t, 'wide'))}</nav>
         <div className="mt-auto hidden desk:block">
-          {/* Equipo que usa la app — personalizable en Ajustes */}
-          <div className="mb-4 flex items-center gap-3 px-2">
+          {/* Equipo que usa la app (si no es Tamán Keet; si lo es, basta con el logo neón de abajo) */}
+          <div className={`mb-4 flex items-center gap-3 px-2 ${team.number === BRAND.number ? 'hidden' : ''}`}>
             {logo}
             <div className="min-w-0">
               <p className="line-clamp-2 font-extrabold leading-tight">
                 {team.name} {team.number}
               </p>
-              <p className="truncate font-mono text-[11px] uppercase text-n75">{subtitle}</p>
+              <p className="truncate font-mono text-xs uppercase text-n75">{subtitle}</p>
             </div>
           </div>
           {/* Marca fija: siempre Tamán Keet 3933, lo use el equipo que lo use */}
@@ -127,7 +135,7 @@ export default function App() {
             <div className="flex min-w-0 flex-col items-start">
               <img src={logoNeon} alt="" className="tk-neon -ml-1 h-[92px] w-auto" />
               <span className="tk-display text-[22px] leading-none">{BRAND.name}</span>
-              <span className="tk-label text-[11px] text-n75">{BRAND.number}</span>
+              <span className="tk-label text-xs text-n75">{BRAND.number}</span>
             </div>
             <span className="tk-maya flex flex-col gap-1 text-2xl">
               {mayaGlyphs(BRAND.number).map((g, i) => (
@@ -136,8 +144,9 @@ export default function App() {
             </span>
           </div>
           <p className="flex items-center gap-2 rounded-xl bg-n27 p-3 text-xs">
-            <HardDrivesIcon size={16} className="text-grn" />
-            {matches.length} partidos en este dispositivo
+            <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-grn' : 'bg-warn'}`} />
+            <HardDrivesIcon size={16} />
+            <span className="tabular-nums">{matches.length}</span> guardados · {online ? 'en línea' : 'sin red'}
           </p>
         </div>
       </aside>
@@ -150,11 +159,18 @@ export default function App() {
             <p className="truncate font-extrabold leading-tight">
               {team.name} {team.number}
             </p>
-            <p className="truncate font-mono text-[11px] uppercase text-n75">{subtitle}</p>
+            <p className="truncate font-mono text-xs uppercase text-n75">{subtitle}</p>
           </div>
-          <span className="flex items-center gap-1 rounded-full bg-n27 px-3 py-1 font-mono text-xs" title="Partidos guardados en este dispositivo">
-            <WifiSlashIcon size={14} />
+          {/* Estado honesto: punto de red real + partidos guardados en este teléfono (antes un WifiSlash fijo que parecía "sin señal") */}
+          <span
+            key={matches.length}
+            className="tk-pulse flex min-h-8 items-center gap-1.5 rounded-full bg-n27 px-3 font-mono text-xs tabular-nums"
+            title={`${online ? 'En línea' : 'Sin red — todo se guarda en este teléfono'} · ${matches.length} partidos guardados aquí`}
+          >
+            <span aria-hidden className={`h-2 w-2 rounded-full ${online ? 'bg-grn' : 'bg-warn'}`} />
+            <HardDrivesIcon size={14} />
             {matches.length}
+            <span className="sr-only">{online ? 'en línea' : 'sin red'}, partidos guardados</span>
           </span>
           <button className="flex h-11 w-11 items-center justify-center rounded-xl" aria-label="Ajustes" onClick={() => setTab('admin')}>
             <GearSixIcon size={24} weight={tab === 'admin' ? 'fill' : 'duotone'} />
@@ -168,7 +184,10 @@ export default function App() {
         )}
 
         <main className="mx-auto max-w-[1240px] pb-24 sm:pb-8">
-          {tab === 'scout' && <MatchForm />}
+          {/* Scouting queda montado aunque cambies de pestaña: ir a ver tu turno a mitad del partido no borra lo capturado */}
+          <div hidden={tab !== 'scout'}>
+            <MatchForm key={config.gameId} />
+          </div>
           {tab === 'matches' && <MatchList />}
           {tab === 'pit' && <PitScouting />}
           {tab === 'events' && <EventsTab />}

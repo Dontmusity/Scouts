@@ -3,6 +3,7 @@ import { useEventStore } from '../store/useEventStore'
 import { useScoutStore } from '../store/useScoutStore'
 import { useDisplayPrefsStore } from '../store/useDisplayPrefsStore'
 import { formatTeamLabel } from '../lib/teamName'
+import { HashIcon, TagIcon } from '@phosphor-icons/react'
 
 /**
  * Tira de botones con los equipos del evento sincronizado, filtrada por lo que
@@ -35,10 +36,11 @@ export function TeamPicker({ value, onPick }: { value: string; onPick: (teamNumb
     <div className="space-y-1">
       <button
         type="button"
-        className="text-xs font-bold text-n72"
+        className="flex min-h-8 items-center gap-1.5 text-xs font-bold text-n72"
         onClick={toggleNicknames}
       >
-        {showNicknames ? '🔢 Números' : '🏷️ Nombres'}
+        {showNicknames ? <HashIcon size={14} weight="bold" /> : <TagIcon size={14} weight="bold" />}
+        {showNicknames ? 'Ver números' : 'Ver nombres'}
       </button>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1">
         {teams.map((n) => (

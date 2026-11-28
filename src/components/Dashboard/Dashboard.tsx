@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useScoutStore } from '../../store/useScoutStore'
-import { useEventStore } from '../../store/useEventStore'
+import { activeEventId, useEventStore } from '../../store/useEventStore'
 import { computeTeamStats, numericFieldsOf } from '../../lib/teamStats'
 import { computeOpr, computeOprResidualVariance } from '../../lib/opr'
 import { computeOfficialConsistency } from '../../lib/officialConsistency'
@@ -25,7 +25,7 @@ const BREAKDOWN_LABELS: Record<string, string> = {
 export function Dashboard() {
   const { config, matches } = useScoutStore()
   const eventMatches = useEventStore((s) => s.matches)
-  const eventId = useEventStore((s) => (config.mode === 'FRC' ? s.tbaEventKey : s.ftcEventCode))
+  const eventId = useEventStore((s) => activeEventId(s, config.mode))
   const team = useTeam()
   const stats = useMemo(() => computeTeamStats(matches, config.fields), [matches, config.fields])
 
@@ -78,7 +78,7 @@ export function Dashboard() {
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-5 p-4 pb-16 text-left sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Análisis</h1>
+        <h1>Análisis</h1>
         <span className="text-sm text-n75">
           {matches.length} partidos escaneados · {stats.length} equipos
         </span>

@@ -110,7 +110,7 @@ export function NexusPanel() {
             {showRaw ? 'Ocultar' : 'Ver'} respuesta cruda (diagnóstico)
           </button>
           {showRaw && (
-            <pre className="mt-2 max-h-64 overflow-auto rounded-xl bg-n19 p-2 font-mono text-[10px] text-grn">{JSON.stringify(raw, null, 2)}</pre>
+            <pre className="mt-2 max-h-64 overflow-auto rounded-xl bg-n19 p-2 font-mono text-xs text-grn">{JSON.stringify(raw, null, 2)}</pre>
           )}
         </div>
       )}
