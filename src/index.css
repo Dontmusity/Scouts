@@ -3,6 +3,9 @@
 @import "@fontsource/jetbrains-mono/500.css";
 @import "@fontsource/jetbrains-mono/700.css";
 @import "@fontsource/noto-sans-mayan-numerals/400.css";
+/* Identidad visual Tamán Keet: Obra Letra → Grenze Gotisch (títulos), Bank Gothic → Michroma (etiquetas) */
+@import "@fontsource-variable/grenze-gotisch/index.css";
+@import "@fontsource/michroma/400.css";
 
 /* Tokens del rediseño (design_handoff_scouting_taman_keet). data-tk = tema, data-acc = acento del programa activo. */
 [data-tk=dark]{--n10:oklch(0.1 0.01 250);--n12:oklch(0.12 0.01 250);--n13:oklch(0.13 0.01 250);--n14:oklch(0.14 0.012 250);--n16:oklch(0.16 0.012 250);--n165:oklch(0.165 0.012 250);--n18:oklch(0.18 0.012 250);--n19:oklch(0.19 0.013 250);--n20:oklch(0.2 0.013 250);--n215:oklch(0.215 0.014 250);--n24:oklch(0.24 0.014 250);--n26:oklch(0.26 0.016 250);--n27:oklch(0.27 0.016 250);--n30:oklch(0.3 0.016 250);--n33:oklch(0.33 0.016 250);--n60:oklch(0.6 0.015 250);--n72:oklch(0.72 0.02 250);--n75:oklch(0.75 0.015 250);--n97:oklch(0.97 0.005 250);--grn:oklch(0.75 0.16 150);--on-grn:oklch(0.2 0.05 150);--grn-2:oklch(0.68 0.16 150);--red:oklch(0.66 0.19 25);--red-t:oklch(0.3 0.08 25);--red-t2:oklch(0.22 0.05 25);--red-t3:oklch(0.15 0.02 25);--blu:oklch(0.66 0.17 268);--blu-t:oklch(0.3 0.08 268);--blu-t2:oklch(0.22 0.05 268);color-scheme:dark}
@@ -15,6 +18,17 @@
 [data-tk=light][data-acc=jade]{--acc:oklch(0.52 0.11 175);--on-acc:oklch(0.99 0.005 175);--acc-hi:oklch(0.44 0.1 175);--acc-2:oklch(0.48 0.11 175)}
 [data-tk=dark][data-acc=magenta]{--acc:oklch(0.76 0.17 340);--on-acc:oklch(0.2 0.05 340);--acc-hi:oklch(0.85 0.1 340);--acc-2:oklch(0.7 0.17 340)}
 [data-tk=light][data-acc=magenta]{--acc:oklch(0.52 0.2 340);--on-acc:oklch(0.99 0.005 340);--acc-hi:oklch(0.44 0.18 340);--acc-2:oklch(0.48 0.19 340)}
+/* Paleta oficial Tamán Keet: Azul TamanKeet #0B379B · Baby Blue #41AEF4 · Iris #4F58CB · Blanco */
+[data-tk=dark][data-acc=keet]{--acc:#41aef4;--on-acc:#06215e;--acc-hi:#8fd0fa;--acc-2:#2f95dc}
+[data-tk=light][data-acc=keet]{--acc:#0b379b;--on-acc:#ffffff;--acc-hi:#082a78;--acc-2:#4f58cb}
+[data-acc=keet]{--hue:258}
+[data-tk=dark][data-acc=keet]{--brand:#0b379b}
+[data-tk=light][data-acc=keet]{--brand:#0b379b;--acc-t:#0b379b}
+[data-tk=dark][data-acc=iris]{--acc:#9aa1f5;--on-acc:#141a5c;--acc-hi:#c4c8fa;--acc-2:#7f87ea}
+[data-tk=light][data-acc=iris]{--acc:#4f58cb;--on-acc:#ffffff;--acc-hi:#3d45ad;--acc-2:#4f58cb}
+[data-acc=iris]{--hue:276}
+[data-tk=dark][data-acc=iris]{--brand:#3a43ad}
+[data-tk=light][data-acc=iris]{--brand:#4f58cb;--acc-t:#3d45ad}
 [data-acc=tec]{--hue:245}
 [data-tk=light][data-acc=tec]{--brand:oklch(0.5 0.16 250)}
 [data-tk=dark][data-acc=tec]{--brand:oklch(0.42 0.13 250)}
@@ -45,6 +59,8 @@
   --breakpoint-desk: 67.5rem;
   --font-sans: "Archivo Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Grenze Gotisch Variable", "Grenze Gotisch", serif;
+  --font-label: "Michroma", "Archivo Variable", sans-serif;
   --color-n12: var(--n12);
   --color-n14: var(--n14);
   --color-n165: var(--n165);
@@ -85,6 +101,58 @@ body {
 input::placeholder,
 textarea::placeholder {
   color: var(--n60);
+}
+
+/* Títulos con la letra de la marca */
+h1,
+h2,
+.tk-display {
+  font-family: var(--font-display);
+  font-stretch: normal;
+  letter-spacing: 0.01em;
+}
+h1 {
+  font-weight: 700;
+}
+h2 {
+  font-weight: 600;
+}
+
+/* Etiquetas en mayúsculas estilo Bank Gothic */
+.tk-label {
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 400;
+}
+
+/* Fondo de ilustraciones espaciales (estrellas, planetas, mascota) — muy tenue para no estorbar */
+.tk-space {
+  position: relative;
+  isolation: isolate;
+}
+.tk-space::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--acc-t);
+  -webkit-mask: url("./assets/brand/pattern.webp") repeat 0 0 / 820px auto;
+  mask: url("./assets/brand/pattern.webp") repeat 0 0 / 820px auto;
+  opacity: 0.05;
+}
+[data-tk=light] .tk-space::before {
+  opacity: 0.07;
+}
+[data-chrome].tk-space::before {
+  background-color: #fff;
+  opacity: 0.1;
+}
+
+/* Brillo neón del logo principal */
+.tk-neon {
+  filter: drop-shadow(0 0 6px rgb(65 174 244 / 0.55));
 }
 
 .tk-maya {

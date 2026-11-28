@@ -9,6 +9,8 @@ import { MoonIcon, SunIcon, WarningIcon } from '@phosphor-icons/react'
 
 
 const ACCENTS: [Accent, string, string][] = [
+  ['keet', 'Baby Blue', '#41aef4'],
+  ['iris', 'Iris', '#4f58cb'],
   ['tec', 'Azul Tec', 'oklch(0.78 0.13 235)'],
   ['ambar', 'Ámbar', 'oklch(0.86 0.16 95)'],
   ['jade', 'Jade', 'oklch(0.8 0.13 175)'],
