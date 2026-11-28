@@ -16,15 +16,17 @@ import {
 } from '@phosphor-icons/react'
 import { validateMatchEntry, type MatchEntry } from '../lib/db'
 import { compressMatch } from '../lib/qr'
+import { matchTimeLabel, useMatchTimes, type MatchTime } from '../lib/matchTime'
 import { QrCode } from './QrCode'
 
 const QrScanner = lazy(() => import('./QrScanner').then((m) => ({ default: m.QrScanner })))
 const SyncPanel = lazy(() => import('./SyncPanel').then((m) => ({ default: m.SyncPanel })))
 
-function toCsv(matches: MatchEntry[], fieldIds: string[]): string {
-  const header = ['matchNumber', 'teamNumber', 'scoutName', 'createdAt', ...fieldIds]
+function toCsv(matches: MatchEntry[], fieldIds: string[], timeOf: (n: string) => MatchTime | null): string {
+  const header = ['matchNumber', 'matchTime', 'teamNumber', 'scoutName', 'createdAt', ...fieldIds]
   const rows = matches.map((m) => [
     m.matchNumber,
+    timeOf(m.matchNumber) ? new Date(timeOf(m.matchNumber)!.time).toISOString() : '',
     m.teamNumber,
     m.scoutName,
     Number.isFinite(m.createdAt) ? new Date(m.createdAt).toISOString() : '',
@@ -89,6 +91,7 @@ export function MatchList() {
   const eventTeams = useEventStore((s) => s.teams)
   const eventMatches = useEventStore((s) => s.matches)
   const hasPoints = config.fields.some((f) => f.points !== undefined)
+  const timeOf = useMatchTimes()
 
   const allianceOf = (m: MatchEntry) => {
     const r = eventMatches.find((x) => String(x.matchNumber) === m.matchNumber)
@@ -104,7 +107,7 @@ export function MatchList() {
 
   const exportActions: [string, Icon, () => void][] = [
     ['Exportar JSON', DownloadSimpleIcon, () => download(`${config.gameId}-matches.json`, JSON.stringify(matches, null, 2), 'application/json')],
-    ['Exportar CSV', FileCsvIcon, () => download(`${config.gameId}-matches.csv`, toCsv(matches, fieldIds), 'text/csv')],
+    ['Exportar CSV', FileCsvIcon, () => download(`${config.gameId}-matches.csv`, toCsv(matches, fieldIds, timeOf), 'text/csv')],
     [copied ? '✓ Copiado' : 'Copiar', CopyIcon, handleCopy],
     ['Importar JSON', UploadSimpleIcon, () => fileRef.current?.click()],
   ]
@@ -171,7 +174,9 @@ export function MatchList() {
           {rows.map((m) => {
             const side = allianceOf(m)
             const confirming = delId === m.id
+            const when = matchTimeLabel(timeOf(m.matchNumber))
             const meta = [
+              ...(when ? [when] : []),
               m.scoutName || '—',
               side ? `Alianza ${side === 'red' ? 'roja' : 'azul'}` : 'Sin alianza',
               ...(hasPoints ? [`${ptsOf(m)} pts`] : []),
@@ -231,6 +236,7 @@ export function MatchList() {
           <p className="text-[17px] text-n75">
             Partido <b className="font-mono text-fg">{qrMatch.matchNumber}</b> · Equipo{' '}
             <b className="font-mono text-fg">{qrMatch.teamNumber}</b>
+            {timeOf(qrMatch.matchNumber) && ` · ${matchTimeLabel(timeOf(qrMatch.matchNumber))}`}
           </p>
           <div className="rounded-[14px] bg-white p-3.5">
             <QrCode text={compressMatch(qrMatch)} />

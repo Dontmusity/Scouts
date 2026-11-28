@@ -3,11 +3,11 @@ import { useNexusStore } from '../store/useNexusStore'
 import { nexusHost } from '../lib/nexusApi'
 import { BroadcastIcon, EyeSlashIcon, MegaphoneIcon } from '@phosphor-icons/react'
 import { Field, Spinner, inputCls } from './ui'
+import { formatMatchTime } from '../lib/matchTime'
 
 
 function timeLabel(ms: number | null): string {
-  if (!ms) return ''
-  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return ms ? formatMatchTime(ms) : ''
 }
 
 export function NexusPanel() {

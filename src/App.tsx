@@ -7,6 +7,7 @@ import {
   GearSixIcon,
   HardDrivesIcon,
   ListChecksIcon,
+  UserListIcon,
   WifiSlashIcon,
   WrenchIcon,
   type Icon,
@@ -20,16 +21,18 @@ import { ConfigEditor } from './components/ConfigEditor'
 import { MatchList } from './components/MatchList'
 import { EventsTab } from './components/EventsTab'
 import { PitScouting } from './components/PitScouting'
+import { ScoutScheduleTab } from './components/ScoutScheduleTab'
 
 const Dashboard = lazy(() => import('./components/Dashboard/Dashboard').then((m) => ({ default: m.Dashboard })))
 
-type Tab = 'scout' | 'matches' | 'pit' | 'events' | 'dashboard' | 'admin'
+type Tab = 'scout' | 'matches' | 'pit' | 'events' | 'schedule' | 'dashboard' | 'admin'
 
 const tabs: { id: Tab; label: string; icon: Icon }[] = [
   { id: 'scout', label: 'Scouting', icon: ClipboardTextIcon },
   { id: 'matches', label: 'Partidos', icon: ListChecksIcon },
   { id: 'pit', label: 'Pit', icon: WrenchIcon },
   { id: 'events', label: 'Eventos', icon: CalendarDotsIcon },
+  { id: 'schedule', label: 'Horario', icon: UserListIcon },
   { id: 'dashboard', label: 'Análisis', icon: ChartBarIcon },
   { id: 'admin', label: 'Ajustes', icon: GearSixIcon },
 ]
@@ -160,6 +163,7 @@ export default function App() {
           {tab === 'matches' && <MatchList />}
           {tab === 'pit' && <PitScouting />}
           {tab === 'events' && <EventsTab />}
+          {tab === 'schedule' && <ScoutScheduleTab />}
           {tab === 'dashboard' && (
             <Suspense fallback={<div className="p-8 text-center text-n60">Cargando análisis…</div>}>
               <Dashboard />

@@ -1,4 +1,6 @@
-import { CheckCircleIcon, CloudArrowDownIcon, WarningIcon } from '@phosphor-icons/react'
+import { useState } from 'react'
+import { CheckCircleIcon, ClockIcon, CloudArrowDownIcon, WarningIcon } from '@phosphor-icons/react'
+import { matchTimeLabel, useMatchTimes } from '../lib/matchTime'
 import { useScoutStore } from '../store/useScoutStore'
 import { useEventStore } from '../store/useEventStore'
 import { useTeam } from '../data/team'
@@ -17,6 +19,14 @@ export function EventsTab() {
   const code = frc ? tbaEventKey : ftcEventCode
   const us = team.number
   const nameOf = (n: number) => teams.find((t) => t.teamNumber === n)?.name ?? ''
+  const timeOf = useMatchTimes()
+  const [onlyUs, setOnlyUs] = useState(false)
+  const schedule = matches
+    .slice()
+    .sort((a, b) => a.matchNumber - b.matchNumber)
+    .filter((m) => !onlyUs || m.red.includes(us) || m.blue.includes(us))
+  // Siguiente partido = el primero que todavía no tiene resultado publicado.
+  const nextNumber = schedule.find((m) => m.redScore === null && m.blueScore === null)?.matchNumber
 
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 text-left sm:p-6">
@@ -104,6 +114,68 @@ export function EventsTab() {
 
         <NexusPanel />
       </div>
+
+      <section className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <ClockIcon size={22} weight="duotone" className="text-acc-t" />
+            Cronograma
+          </h2>
+          {matches.length > 0 && (
+            <button
+              aria-pressed={onlyUs}
+              className={`min-h-11 rounded-[10px] px-3.5 text-sm font-bold ${onlyUs ? 'bg-acc text-on-acc' : 'bg-n27'}`}
+              onClick={() => setOnlyUs((v) => !v)}
+            >
+              Solo partidos de {us}
+            </button>
+          )}
+        </div>
+        {schedule.length > 0 ? (
+          <div className="flex flex-col gap-1.5">
+            {schedule.map((m) => {
+              const t = timeOf(m.matchNumber)
+              const ours = m.red.includes(us) || m.blue.includes(us)
+              const isNext = m.matchNumber === nextNumber
+              const played = m.redScore !== null || m.blueScore !== null
+              const teamsOf = (list: number[]) =>
+                list.map((n) => (
+                  <span key={n} className={`font-mono font-bold ${n === us ? 'text-acc-t underline' : ''}`}>
+                    {n}
+                  </span>
+                ))
+              return (
+                <div
+                  key={m.matchNumber}
+                  className={`grid grid-cols-[48px_84px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-3 py-2.5 text-[15px] ${isNext ? 'outline outline-2 outline-acc' : ''} ${ours ? 'bg-acc/10' : 'bg-n215'} ${played ? 'opacity-75' : ''}`}
+                >
+                  <span className="font-mono font-bold">P{m.matchNumber}</span>
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-mono text-sm font-bold">{t ? matchTimeLabel(t) : '—'}</span>
+                    {isNext && <span className="text-[11px] font-extrabold uppercase text-acc-t">Siguiente</span>}
+                  </span>
+                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                    <span className="flex flex-wrap gap-2 rounded-lg bg-bad-t px-2 py-0.5">{teamsOf(m.red)}</span>
+                    <span className="flex flex-wrap gap-2 rounded-lg bg-blu-t px-2 py-0.5">{teamsOf(m.blue)}</span>
+                  </span>
+                  <span className="text-right font-mono text-sm font-bold">
+                    {played ? `${m.redScore ?? '—'}–${m.blueScore ?? '—'}` : ''}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-n33 p-6 text-n75">
+            {onlyUs && matches.length > 0
+              ? `El equipo ${us} no aparece en el cronograma.`
+              : 'El cronograma con horarios aparece después de sincronizar el evento.'}
+          </div>
+        )}
+        {matches.length > 0 && (
+          <p className="text-xs text-n75">"≈" = hora estimada con el retraso real del evento (TBA/Nexus) · "jugó" = hora real de inicio.</p>
+        )}
+      </section>
 
       <section className="flex flex-col gap-2.5">
         <h2 className="text-lg font-bold">Rankings oficiales</h2>

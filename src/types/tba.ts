@@ -47,4 +47,13 @@ export interface EventMatch {
   /** Desglose de puntaje por categoría (auto/teleop/penalizaciones…); null si no está disponible. */
   redBreakdown: AllianceBreakdown | null
   blueBreakdown: AllianceBreakdown | null
+  /**
+   * Horario del partido (epoch ms). Opcionales porque los datos guardados antes
+   * de agregar el horario no los traen. null = la fuente no lo publica.
+   */
+  scheduledTime?: number | null
+  /** Hora estimada con el retraso real del evento (TBA predicted_time). */
+  predictedTime?: number | null
+  /** Hora en que de verdad empezó el partido. */
+  actualTime?: number | null
 }

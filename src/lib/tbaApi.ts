@@ -12,7 +12,14 @@ interface TbaMatch {
   alliances: { red: TbaMatchAlliance; blue: TbaMatchAlliance }
   /** Claves específicas del juego de esa temporada — TBA no las estandariza año con año. */
   score_breakdown: { red?: Record<string, unknown>; blue?: Record<string, unknown> } | null
+  /** Horarios en segundos Unix; null si TBA no los tiene. */
+  time: number | null
+  predicted_time: number | null
+  actual_time: number | null
 }
+
+/** TBA da segundos Unix; la app trabaja en milisegundos. */
+const toMs = (s: number | null | undefined) => (typeof s === 'number' && s > 0 ? s * 1000 : null)
 
 /** Se queda solo con valores primitivos (número/booleano/texto) — MatchEntry.values no admite otra cosa. */
 function toBreakdown(raw: Record<string, unknown> | undefined): AllianceBreakdown | null {
@@ -66,6 +73,9 @@ export async function fetchTbaMatches(eventKey: string, apiKey: string): Promise
       blueScore: toScore(m.alliances.blue),
       redBreakdown: toBreakdown(m.score_breakdown?.red),
       blueBreakdown: toBreakdown(m.score_breakdown?.blue),
+      scheduledTime: toMs(m.time),
+      predictedTime: toMs(m.predicted_time),
+      actualTime: toMs(m.actual_time),
     }))
 }
 

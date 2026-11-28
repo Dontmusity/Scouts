@@ -80,24 +80,63 @@ interface EventMatchesResponse {
   } | null
 }
 
+interface EventMatchTimesResponse {
+  eventByCode: {
+    matches: { matchNum: number; scheduledStartTime: string | null; actualStartTime: string | null }[]
+  } | null
+}
+
+const isoToMs = (iso: string | null | undefined) => {
+  if (!iso) return null
+  const ms = Date.parse(iso)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/**
+ * Horarios en una consulta aparte: si FTCScout no los publica para el evento
+ * (o cambia el schema), el cronograma y el autocompletado siguen funcionando.
+ */
+async function fetchFtcMatchTimes(season: number, code: string): Promise<EventMatchTimesResponse['eventByCode']> {
+  try {
+    const data = await ftcQuery<EventMatchTimesResponse>(
+      `query($season: Int!, $code: String!){ eventByCode(season: $season, code: $code) { matches { matchNum scheduledStartTime actualStartTime } } }`,
+      { season, code: code.trim() },
+    )
+    return data.eventByCode
+  } catch {
+    return null
+  }
+}
+
 const ALLIANCE_SCORE_FIELDS = 'totalPoints autoPoints dcPoints penaltyPointsCommitted totalPointsNp'
 
 export async function fetchFtcEventMatches(season: number, code: string): Promise<EventMatch[]> {
   assertSeason(season)
-  const data = await ftcQuery<EventMatchesResponse>(
-    `query($season: Int!, $code: String!){ eventByCode(season: $season, code: $code) { matches { matchNum teams { teamNumber alliance } scores { ... on MatchScores${season} { red { ${ALLIANCE_SCORE_FIELDS} } blue { ${ALLIANCE_SCORE_FIELDS} } } } } } }`,
-    { season, code: code.trim() },
-  )
+  const [data, times] = await Promise.all([
+    ftcQuery<EventMatchesResponse>(
+      `query($season: Int!, $code: String!){ eventByCode(season: $season, code: $code) { matches { matchNum teams { teamNumber alliance } scores { ... on MatchScores${season} { red { ${ALLIANCE_SCORE_FIELDS} } blue { ${ALLIANCE_SCORE_FIELDS} } } } } } }`,
+      { season, code: code.trim() },
+    ),
+    fetchFtcMatchTimes(season, code),
+  ])
   if (!data.eventByCode) throw new Error('Evento no encontrado en FTCScout')
-  return data.eventByCode.matches.map((m) => ({
-    matchNumber: m.matchNum,
-    red: m.teams.filter((t) => t.alliance === 'Red').map((t) => t.teamNumber),
-    blue: m.teams.filter((t) => t.alliance === 'Blue').map((t) => t.teamNumber),
-    redScore: m.scores?.red?.totalPoints ?? null,
-    blueScore: m.scores?.blue?.totalPoints ?? null,
-    redBreakdown: toBreakdown(m.scores?.red),
-    blueBreakdown: toBreakdown(m.scores?.blue),
-  }))
+  return data.eventByCode.matches.map((m, i) => {
+    // Ambas consultas devuelven los partidos del mismo evento en el mismo orden;
+    // se verifica el # por si acaso.
+    const mt = times?.matches[i]?.matchNum === m.matchNum ? times.matches[i] : undefined
+    return {
+      matchNumber: m.matchNum,
+      red: m.teams.filter((t) => t.alliance === 'Red').map((t) => t.teamNumber),
+      blue: m.teams.filter((t) => t.alliance === 'Blue').map((t) => t.teamNumber),
+      redScore: m.scores?.red?.totalPoints ?? null,
+      blueScore: m.scores?.blue?.totalPoints ?? null,
+      redBreakdown: toBreakdown(m.scores?.red),
+      blueBreakdown: toBreakdown(m.scores?.blue),
+      scheduledTime: isoToMs(mt?.scheduledStartTime),
+      predictedTime: null,
+      actualTime: isoToMs(mt?.actualStartTime),
+    }
+  })
 }
 
 export async function fetchFtcEventRankings(season: number, code: string): Promise<EventRanking[]> {
