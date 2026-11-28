@@ -13,20 +13,22 @@ export default defineConfig({
       // prompt, no autoUpdate: recargar sola a mitad de un partido borraría lo capturado
       registerType: 'prompt',
       manifest: {
-        name: 'Scouting App — FRC/FTC',
-        short_name: 'Scouting',
+        name: 'Tamán Keet Scouting — FRC/FTC',
+        short_name: 'TK Scouting',
         description: 'Scouting offline-first para FRC y FTC',
-        theme_color: '#0f172a',
-        background_color: '#0f172a',
+        theme_color: '#0b379b',
+        background_color: '#0b379b',
         display: 'standalone',
         start_url: './',
         icons: [
-          { src: 'pwa-192.svg', sizes: '192x192', type: 'image/svg+xml' },
-          { src: 'pwa-512.svg', sizes: '512x512', type: 'image/svg+xml' },
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,ico,woff2}'],
+        // webp/png: logos, mascota y fondo de la marca tienen que verse también sin internet
+        globPatterns: ['**/*.{js,css,html,svg,ico,woff2,webp,png}'],
       },
     }),
   ],

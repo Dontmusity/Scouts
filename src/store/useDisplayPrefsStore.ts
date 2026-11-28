@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type Theme = 'dark' | 'light'
-export type Accent = 'tec' | 'ambar' | 'jade' | 'magenta'
+export type Accent = 'keet' | 'iris' | 'tec' | 'ambar' | 'jade' | 'magenta'
 
 interface DisplayPrefsState {
   showNicknames: boolean
@@ -24,8 +24,8 @@ export const useDisplayPrefsStore = create<DisplayPrefsState>()(
     (set) => ({
       showNicknames: false,
       theme: 'dark',
-      accFRC: 'tec',
-      accFTC: 'ambar',
+      accFRC: 'keet',
+      accFTC: 'iris',
       teamName: 'Tamán Keet',
       teamNumber: 3933,
       toggle: () => set((s) => ({ showNicknames: !s.showNicknames })),
@@ -33,6 +33,15 @@ export const useDisplayPrefsStore = create<DisplayPrefsState>()(
       setTeam: (teamName, teamNumber) => set({ teamName, teamNumber }),
       setAccent: (mode, acc) => set(mode === 'FRC' ? { accFRC: acc } : { accFTC: acc }),
     }),
-    { name: 'scouting-display-prefs' },
+    {
+      name: 'scouting-display-prefs',
+      // v1: identidad visual Tamán Keet — los acentos anteriores pasan a la paleta oficial.
+      version: 1,
+      migrate: (state, version) => {
+        const s = state as DisplayPrefsState
+        if (version < 1) return { ...s, accFRC: 'keet', accFTC: 'iris' }
+        return s
+      },
+    },
   ),
 )

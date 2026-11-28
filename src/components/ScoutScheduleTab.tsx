@@ -7,7 +7,6 @@ import {
   ImageIcon,
   MagicWandIcon,
   ShareNetworkIcon,
-  StarIcon,
   TrashIcon,
   UploadSimpleIcon,
   UserPlusIcon,
@@ -34,6 +33,7 @@ import {
   type Assignment,
 } from '../lib/scoutSchedule'
 import { Field, inputCls } from './ui'
+import { Mascot, Sparkle } from './brand'
 
 const hm = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—')
 const btn = 'flex min-h-11 items-center gap-1.5 rounded-[10px] border border-n33 px-3.5 text-sm font-semibold hover:bg-n215 disabled:opacity-40'
@@ -156,9 +156,12 @@ export function ScoutScheduleTab() {
       <section className="flex flex-col gap-3.5 rounded-[18px] bg-n215 p-[18px]">
         <span className="text-lg font-bold">Mi horario</span>
         {!schedule ? (
+          <div className="flex items-center gap-4">
+          <Mascot kind="telescope" size={84} className="text-acc-t opacity-80" />
           <p className="text-sm text-n75">
             Todavía no hay horario. El admin lo genera abajo y lo comparte como archivo; aquí lo importas con "Importar horario".
           </p>
+          </div>
         ) : (
           <>
             <Field label="Soy (mi ID = el nombre que pongo como Scout)">
@@ -253,7 +256,8 @@ export function ScoutScheduleTab() {
               </button>
             </form>
             <p className="text-xs text-n75">
-              ⭐ = quiere hacer scouting de verdad: recibe más turnos (pesa doble) y los equipos más importantes (los fuertes y nuestros
+              <Sparkle size={14} filled className="mr-1 inline align-[-2px] text-acc-t" />
+              Comprometido = quiere hacer scouting de verdad: recibe más turnos (pesa doble) y los equipos más importantes (los fuertes y nuestros
               próximos aliados/rivales). Desmarca "Disponible" si alguien no vino.
             </p>
             {scouts.length > 0 && (
@@ -267,12 +271,12 @@ export function ScoutScheduleTab() {
                       Disponible
                     </label>
                     <button
-                      aria-label="Comprometido"
+                      aria-label="Comprometido" title="Comprometido: más turnos y equipos importantes"
                       aria-pressed={s.starred}
                       className={`flex h-10 w-10 items-center justify-center rounded-[10px] ${s.starred ? 'text-acc-t' : 'text-n75'}`}
                       onClick={() => updateScout(s.id, { starred: !s.starred })}
                     >
-                      <StarIcon size={22} weight={s.starred ? 'fill' : 'regular'} />
+                      <Sparkle size={24} filled={s.starred} />
                     </button>
                     <button aria-label="Quitar" className="flex h-10 w-10 items-center justify-center rounded-[10px] text-n75" onClick={() => removeScout(s.id)}>
                       <TrashIcon size={20} />
@@ -291,7 +295,7 @@ export function ScoutScheduleTab() {
                   onChange={(e) => setSettings({ blockSize: Math.max(1, Number(e.target.value) || 1) })}
                 />
               </Field>
-              <Field label="Turnos seguidos máx. (⭐)">
+              <Field label="Turnos seguidos máx. (comprometidos)">
                 <input
                   className={inputCls}
                   type="number"

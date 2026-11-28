@@ -223,10 +223,10 @@ export function MatchForm() {
     <div className="mx-auto grid max-w-[1240px] items-start gap-6 p-4 pb-8 text-left sm:p-6 desk:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-w-0 flex-col gap-4">
         {/* Banda de marca */}
-        <div data-chrome className="relative flex min-h-[84px] items-center gap-3.5 overflow-hidden rounded-[18px] bg-brand px-[18px] py-3.5">
+        <div data-chrome className="tk-space relative flex min-h-[84px] items-center gap-3.5 overflow-hidden rounded-[18px] bg-brand px-[18px] py-3.5">
           <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-xs font-extrabold uppercase tracking-[.14em] text-n75">{team.name}</span>
-            <span className="text-2xl font-extrabold leading-tight [font-stretch:70%]">
+            <span className="tk-label text-[11px] text-n75">{team.name}</span>
+            <span className="tk-display text-[28px] font-bold leading-tight">
               {config.gameName} · Partido {m || '—'}
             </span>
             {when && <span className="font-mono text-sm font-bold text-n75">{when}</span>}

@@ -4,7 +4,6 @@ import { useSyncStore } from '../store/useSyncStore'
 import { useEventStore } from '../store/useEventStore'
 import {
   ArrowsLeftRightIcon,
-  ClipboardTextIcon,
   CopyIcon,
   DownloadSimpleIcon,
   FileCsvIcon,
@@ -18,6 +17,7 @@ import { validateMatchEntry, type MatchEntry } from '../lib/db'
 import { compressMatch } from '../lib/qr'
 import { matchTimeLabel, useMatchTimes, type MatchTime } from '../lib/matchTime'
 import { QrCode } from './QrCode'
+import { Mascot } from './brand'
 
 const QrScanner = lazy(() => import('./QrScanner').then((m) => ({ default: m.QrScanner })))
 const SyncPanel = lazy(() => import('./SyncPanel').then((m) => ({ default: m.SyncPanel })))
@@ -223,7 +223,7 @@ export function MatchList() {
         </div>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-[18px] border border-dashed border-n33 px-6 py-8">
-          <ClipboardTextIcon size={40} weight="duotone" className="text-n75" />
+          <Mascot kind="wave" size={92} className="text-acc-t" />
           <p className="text-xl font-bold">Todavía no hay partidos</p>
           <p className="max-w-[46ch] text-n75">
             Captura uno en Scouting o escanea el QR de otro scout. Todo se guarda en este dispositivo, aunque no haya internet.

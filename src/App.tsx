@@ -22,6 +22,7 @@ import { MatchList } from './components/MatchList'
 import { EventsTab } from './components/EventsTab'
 import { PitScouting } from './components/PitScouting'
 import { ScoutScheduleTab } from './components/ScoutScheduleTab'
+import { logoNeon, logoStar } from './components/brand'
 
 const Dashboard = lazy(() => import('./components/Dashboard/Dashboard').then((m) => ({ default: m.Dashboard })))
 
@@ -64,11 +65,15 @@ export default function App() {
   }
 
   const subtitle = `${config.gameName} · ${config.season}`
-  const logo = (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[11px] font-extrabold text-brand [font-stretch:62%]">
-      {team.number}
-    </div>
-  )
+  // Tamán Keet usa su estrella; otro equipo que use la app ve su número.
+  const logo =
+    team.number === BRAND.number ? (
+      <img src={logoStar} alt={BRAND.name} className="h-11 w-11 shrink-0 object-contain" />
+    ) : (
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[11px] font-extrabold text-brand [font-stretch:62%]">
+        {team.number}
+      </div>
+    )
 
   const navButton = (t: (typeof tabs)[number], variant: 'bar' | 'rail' | 'wide') => {
     const active = tab === t.id
@@ -99,9 +104,9 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-n12 text-fg sm:flex">
+    <div className="tk-space min-h-screen bg-n12 text-fg sm:flex">
       {/* iPad: riel angosto · compu (≥1080): riel ancho con marca */}
-      <aside data-chrome className="sticky top-0 hidden h-screen shrink-0 flex-col bg-brand p-3 sm:flex sm:w-24 desk:w-60">
+      <aside data-chrome className="tk-space sticky top-0 hidden h-screen shrink-0 flex-col bg-brand p-3 sm:flex sm:w-24 desk:w-60">
         {/* iPad: solo el logo arriba */}
         <div className="mb-6 flex justify-center desk:hidden">{logo}</div>
         <nav className="flex flex-col gap-1 desk:hidden">{tabs.map((t) => navButton(t, 'rail'))}</nav>
@@ -118,8 +123,12 @@ export default function App() {
             </div>
           </div>
           {/* Marca fija: siempre Tamán Keet 3933, lo use el equipo que lo use */}
-          <div className="mb-3 flex items-end justify-between px-2" title={`${BRAND.name} ${BRAND.number}`}>
-            <span className="tk-outline text-[84px] text-n75">{BRAND.number}</span>
+          <div className="mb-3 flex items-end justify-between gap-2 px-2" title={`${BRAND.name} ${BRAND.number}`}>
+            <div className="flex min-w-0 flex-col items-start">
+              <img src={logoNeon} alt="" className="tk-neon -ml-1 h-[92px] w-auto" />
+              <span className="tk-display text-[22px] leading-none">{BRAND.name}</span>
+              <span className="tk-label text-[11px] text-n75">{BRAND.number}</span>
+            </div>
             <span className="tk-maya flex flex-col gap-1 text-2xl">
               {mayaGlyphs(BRAND.number).map((g, i) => (
                 <span key={i}>{g}</span>
@@ -135,7 +144,7 @@ export default function App() {
 
       <div className="min-w-0 flex-1">
         {/* Teléfono: encabezado de marca con ajustes en el engrane */}
-        <header data-chrome className="flex items-center gap-3 bg-brand px-4 py-3 sm:hidden">
+        <header data-chrome className="tk-space flex items-center gap-3 bg-brand px-4 py-3 sm:hidden">
           {logo}
           <div className="min-w-0 flex-1">
             <p className="truncate font-extrabold leading-tight">
