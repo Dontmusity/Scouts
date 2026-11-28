@@ -104,7 +104,7 @@ export default function App() {
   }
 
   return (
-    <div className="tk-space min-h-screen bg-n12 text-fg sm:flex">
+    <div className="tk-root tk-space min-h-screen text-fg sm:flex">
       {/* iPad: riel angosto · compu (≥1080): riel ancho con marca */}
       <aside data-chrome className="tk-space sticky top-0 hidden h-screen shrink-0 flex-col bg-brand p-3 sm:flex sm:w-24 desk:w-60">
         {/* iPad: solo el logo arriba */}

@@ -50,6 +50,22 @@
 [data-tk=light][data-acc=jade]{--acc-t:oklch(0.46 0.1 175)}
 [data-tk=light][data-acc=magenta]{--acc-t:oklch(0.48 0.19 340)}
 
+/* Tema oscuro de marca: neutros azul profundo (no gris pizarra), como la portada del manual.
+   Solo con los acentos oficiales; los demás acentos conservan los neutros grises. */
+[data-tk=dark][data-acc=keet],[data-tk=dark][data-acc=iris]{
+  --n10:oklch(0.13 0.05 var(--hue));--n12:oklch(0.155 0.058 var(--hue));--n13:oklch(0.165 0.06 var(--hue));
+  --n14:oklch(0.18 0.065 var(--hue));--n165:oklch(0.19 0.066 var(--hue));--n19:oklch(0.215 0.07 var(--hue));
+  --n215:oklch(0.245 0.075 var(--hue));--n24:oklch(0.275 0.078 var(--hue));--n27:oklch(0.31 0.08 var(--hue));
+  --n33:oklch(0.39 0.08 var(--hue));--n60:oklch(0.68 0.05 var(--hue));--n72:oklch(0.78 0.04 var(--hue));
+  --n75:oklch(0.8 0.04 var(--hue));--n97:oklch(0.98 0.008 var(--hue))
+}
+/* Resplandor radial claro arriba al centro, como el degradado de la portada */
+html[data-tk=dark][data-acc=keet],html[data-tk=dark][data-acc=iris]{
+  background:radial-gradient(120% 70% at 50% -10%, color-mix(in oklch, var(--brand) 70%, var(--n12)) 0%, var(--n12) 62%) fixed var(--n12)
+}
+.tk-root{background:var(--n12)}
+html[data-tk=dark][data-acc=keet] .tk-root,html[data-tk=dark][data-acc=iris] .tk-root{background:transparent}
+
 /* Advertencias (ámbar) — no estaba en los tokens del handoff */
 [data-tk=dark]{--warn:oklch(0.82 0.15 85);--warn-t:oklch(0.3 0.07 85)}
 [data-tk=light]{--warn:oklch(0.55 0.13 70);--warn-t:oklch(0.94 0.05 85)}

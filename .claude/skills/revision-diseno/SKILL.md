@@ -18,6 +18,33 @@ node .claude/skills/revision-diseno/capturas.cjs <carpeta-de-salida>
 
 `capturas.cjs` carga datos de ejemplo (evento, cronograma, scouts, horario generado, partidos guardados) y fotografía **cada pestaña** en teléfono (390×844), iPad (820×1180) y compu (1280×860), en tema oscuro y claro. Mira cada imagen con Read. Al terminar: `pkill -f "vite preview"`.
 
+## 1b. Mirar el diseño visual de la marca y compararlo
+
+El diseño se acomoda **según la identidad visual**, no según gusto genérico. Antes de juzgar, mira las referencias del manual de Tamán Keet en `referencias/` (con Read):
+
+| Archivo | Qué enseña |
+|---|---|
+| `01-portada.webp` | El "feel" general: azul profundo con degradado radial claro al centro, logo neón con brillo, doodles blancos de línea alrededor |
+| `02-paleta.webp` | Los 4 colores oficiales y su proporción: el azul domina, el blanco es línea/texto, Baby Blue e Iris son acentos |
+| `03-tipografia.webp` | Títulos con Obra Letra (gótica moderna, en la app: Grenze Gotisch); textos técnicos en mayúsculas espaciadas tipo Bank Gothic (Michroma) |
+| `04-logo-principal.webp` / `05-logo-tk.webp` | Logos y variaciones; neón sobre negro/azul, línea sobre claros |
+| `06-ilustracion.webp`, `07-patron.webp`, `08-stickers.webp` | Estilo de ilustración: trazo blanco a mano, estrellas, planetas, robot mascota, cohete |
+| `09-banner.webp` | Composición de marca: bloque azul sólido, logo a la izquierda, separador de doble línea, nombre en Obra Letra |
+
+Luego pon cada captura clave junto a las referencias y saca su paleta:
+
+```bash
+python3 .claude/skills/revision-diseno/comparar.py <captura.png> <comparacion.png> [referencia ...]
+```
+
+Mira la imagen resultante y la lista de colores. Pregúntate, pantalla por pantalla:
+- **Proporción de color:** ¿domina el azul de la marca como en la portada y la paleta, o la pantalla se ve gris/negra genérica? En tema oscuro el fondo puede ser casi negro, pero las superficies de marca (bandas, encabezados de sección, tarjetas destacadas) deben leerse azules. Ningún color dominante debería quedar lejos (d > 80) de un color de la marca, salvo los neutros de fondo y el rojo/azul de alianza.
+- **Composición:** ¿hay bloques azules sólidos con logo y separadores de doble línea como en el banner, o todo es la misma tarjeta repetida? Los momentos importantes (siguiente partido, mi turno, guardado) merecen una composición de marca.
+- **Tipografía:** ¿los títulos tienen la presencia de Obra Letra del manual (grandes, con peso) y las etiquetas técnicas el aire de Bank Gothic? ¿Se abusa de alguna?
+- **Ilustración y brillo:** ¿se siente el "espacio" de la portada (doodles tenues, degradado, brillo neón en el logo) sin tapar datos? ¿Hay pantallas que se ven vacías o frías que podrían llevar la mascota o un degradado?
+
+Cada diferencia relevante entre la captura y la referencia es un hallazgo de la sección C, y el arreglo es **acomodar la app hacia la referencia** (colores, composición, tipografía, ilustración), siempre sin romper las reglas de uso en la arena de la sección A, que mandan sobre la estética.
+
 ## 2. Qué revisar (en este orden de prioridad)
 
 ### A. Uso en la arena (bloqueante)
@@ -27,6 +54,12 @@ node .claude/skills/revision-diseno/capturas.cjs <carpeta-de-salida>
 - Ningún texto informativo por debajo de 12 px; los números de equipo/partido en `font-mono` y grandes.
 - Sin scroll horizontal a 390 px; nada se corta ni se encima.
 - Estados vacíos, cargando y error con mensaje claro de qué hacer después.
+
+### A2. Nada a medio terminar (bloqueante)
+- Ningún recuadro de relleno ("mascota del equipo", "logo aquí", "Lorem…", "Próximamente", "TODO").
+- Ninguna ilustración recortada o con trazos sueltos de otra figura: cada mascota/planeta/logo se ve completo. Si una se ve cortada, vuelve a extraerla entera.
+- Ningún texto genérico en lugar de un dato ("Equipo" sin nombre, "—" donde debería haber algo): si falta el dato, no se muestra o se explica por qué falta.
+- Ningún emoji como ícono ni opciones con nombres viejos (p. ej. "Azul Tec" ya es "Azul TK").
 
 ### B. Orden y jerarquía
 - Orden de cada pantalla = orden en que el usuario lo necesita: **lo personal y lo inmediato primero** (mi turno, el siguiente partido), luego lo general (cronograma completo, rankings), y al final configuración/admin.

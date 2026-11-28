@@ -3,15 +3,15 @@ import { useScoutStore } from '../store/useScoutStore'
 import { validateGameConfig, type GameConfig } from '../types/gameConfig'
 import { presets, withPresetPoints } from '../data/presets'
 import { loadGameConfig } from '../lib/db'
-import { useTeam, mayaGlyphs } from '../data/team'
+import { useTeam, mayaGlyphs, BRAND } from '../data/team'
+import { Mascot } from './brand'
 import { useDisplayPrefsStore, type Accent } from '../store/useDisplayPrefsStore'
 import { MoonIcon, SunIcon, WarningIcon } from '@phosphor-icons/react'
 
 
 const ACCENTS: [Accent, string, string][] = [
-  ['keet', 'Baby Blue', '#41aef4'],
+  ['keet', 'Azul TK', '#0b379b'],
   ['iris', 'Iris', '#4f58cb'],
-  ['tec', 'Azul Tec', 'oklch(0.78 0.13 235)'],
   ['ambar', 'Ámbar', 'oklch(0.86 0.16 95)'],
   ['jade', 'Jade', 'oklch(0.8 0.13 175)'],
   ['magenta', 'Magenta', 'oklch(0.76 0.17 340)'],
@@ -75,10 +75,13 @@ export function ConfigEditor() {
       <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Ajustes</h1>
 
       <section className="flex items-center gap-5 rounded-[20px] bg-n215 p-5">
-        <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-[20px] bg-acc text-center text-xs text-on-acc">
-          mascota
-          <br />
-          del equipo
+        {/* Tamán Keet: su mascota; otro equipo: su número (nunca un recuadro de relleno) */}
+        <div data-chrome className="tk-space flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[20px] bg-brand text-white">
+          {team.number === BRAND.number ? (
+            <Mascot kind="wave" size={84} />
+          ) : (
+            <span className="font-mono text-2xl font-bold">{team.number}</span>
+          )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {/* Cada equipo pone aquí su nombre y número; el riel de abajo sigue siendo Tamán Keet */}

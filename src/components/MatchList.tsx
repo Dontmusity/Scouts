@@ -192,9 +192,10 @@ export function MatchList() {
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <div className="flex flex-wrap items-baseline gap-2">
                     <span className="font-mono text-lg font-bold">{m.teamNumber}</span>
-                    <span className="truncate font-semibold">
-                      {eventTeams.find((t) => String(t.teamNumber) === m.teamNumber)?.name ?? 'Equipo'}
-                    </span>
+                    {/* Sin nombre sincronizado no se muestra relleno: solo el número */}
+                    {eventTeams.find((t) => String(t.teamNumber) === m.teamNumber)?.name && (
+                      <span className="truncate font-semibold">{eventTeams.find((t) => String(t.teamNumber) === m.teamNumber)?.name}</span>
+                    )}
                   </div>
                   <span className="text-[13px] text-n75">{meta}</span>
                 </div>

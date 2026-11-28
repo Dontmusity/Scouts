@@ -12,7 +12,8 @@ import {
   LinkIcon,
   WarningIcon,
 } from '@phosphor-icons/react'
-import { useTeam, mayaGlyphs } from '../data/team'
+import { useTeam, mayaGlyphs, BRAND } from '../data/team'
+import { logoStar } from './brand'
 import { FieldRenderer, fieldHint, isWideField } from './FieldRenderer'
 import { MatchTimer } from './MatchTimer'
 import { TeamPicker } from './TeamPicker'
@@ -224,14 +225,24 @@ export function MatchForm() {
       <div className="flex min-w-0 flex-col gap-4">
         {/* Banda de marca */}
         <div data-chrome className="tk-space relative flex min-h-[84px] items-center gap-3.5 overflow-hidden rounded-[18px] bg-brand px-[18px] py-3.5">
+          {/* Composición del banner del manual: logo · doble línea · nombre */}
+          {team.number === BRAND.number && (
+            <>
+              <img src={logoStar} alt="" className="relative z-10 h-12 w-12 shrink-0 object-contain" />
+              <span aria-hidden className="relative z-10 flex h-12 shrink-0 gap-[3px]">
+                <span className="w-[2px] bg-white/80" />
+                <span className="w-[2px] bg-white/80" />
+              </span>
+            </>
+          )}
           <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="tk-label text-[11px] text-n75">{team.name}</span>
-            <span className="tk-display text-[22px] font-bold leading-tight sm:text-[28px]">
+            <span className="tk-display truncate text-[22px] font-bold leading-tight sm:text-[28px]">
               {config.gameName} · Partido {m || '—'}
             </span>
             {when && <span className="font-mono text-sm font-bold text-n75">{when}</span>}
           </div>
-          <span className="tk-maya relative z-10 text-[26px] tracking-[4px]" aria-hidden>
+          <span className="tk-maya relative z-10 hidden text-[26px] tracking-[4px] sm:inline" aria-hidden>
             {mayaGlyphs(team.number).join('')}
           </span>
           <span aria-hidden className="tk-outline pointer-events-none absolute -bottom-6 -right-2 text-[128px] text-n33">

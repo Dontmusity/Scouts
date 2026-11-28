@@ -8,7 +8,7 @@ import { computeOpr } from './opr'
  */
 export interface Scout {
   id: string
-  /** ⭐ Quiere hacer scouting de verdad: más turnos y los equipos más importantes. */
+  /** Comprometido: quiere hacer scouting de verdad: más turnos y los equipos más importantes. */
   starred: boolean
   /** Se puede desactivar a alguien sin borrarlo (p. ej. no vino ese día). */
   available: boolean
@@ -17,7 +17,7 @@ export interface Scout {
 export interface ScheduleSettings {
   /** Partidos por bloque (6 ≈ 1 hora en FRC). */
   blockSize: number
-  /** Bloques seguidos que puede hacer un ⭐ antes de descansar. Los demás: 1. */
+  /** Bloques seguidos que puede hacer un comprometido antes de descansar. Los demás: 1. */
   starredMaxConsecutive: number
 }
 
@@ -101,9 +101,9 @@ export function generateSchedule(opts: {
     const slots = Math.max(...chunk.map((m) => m.red.length + m.blue.length))
 
     // ¿Quién puede este bloque? Los normales descansan después de cada bloque;
-    // los ⭐ pueden encadenar hasta `starredMax`.
+    // los comprometidos pueden encadenar hasta `starredMax`.
     const rested = (s: Scout) => (streak.get(s.id) ?? 0) < (s.starred ? starredMax : 1)
-    // Los ⭐ pesan doble: a igual carga, ellos van primero y terminan con ~2× turnos.
+    // Los comprometidos pesan doble: a igual carga, ellos van primero y terminan con ~2× turnos.
     const score = (s: Scout) => (load.get(s.id) ?? 0) / (s.starred ? 2 : 1)
     const order = (list: Scout[]) => list.slice().sort((a, b) => score(a) - score(b) || Number(b.starred) - Number(a.starred))
     let group = order(scouts.filter(rested)).slice(0, slots)
@@ -112,7 +112,7 @@ export function generateSchedule(opts: {
       const extra = order(scouts.filter((s) => !group.includes(s))).slice(0, slots - group.length)
       group = [...group, ...extra]
     }
-    // En el grupo, los ⭐ primero: se quedan con los equipos más importantes.
+    // En el grupo, los comprometidos primero: se quedan con los equipos más importantes.
     group.sort((a, b) => Number(b.starred) - Number(a.starred) || score(a) - score(b))
 
     const relevant = relevantFrom(start)
