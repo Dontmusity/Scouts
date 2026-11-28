@@ -13,7 +13,7 @@ import {
   WarningIcon,
 } from '@phosphor-icons/react'
 import { useScoutStore } from '../store/useScoutStore'
-import { useEventStore } from '../store/useEventStore'
+import { activeEventId, useEventStore } from '../store/useEventStore'
 import { useScheduleStore } from '../store/useScheduleStore'
 import { useTeam } from '../data/team'
 import { useMatchTimes } from '../lib/matchTime'
@@ -42,7 +42,8 @@ const btn = 'flex min-h-11 items-center gap-1.5 rounded-[10px] border border-n33
 
 export function ScoutScheduleTab() {
   const mode = useScoutStore((s) => s.config.mode)
-  const { matches, rankings, tbaEventKey, ftcEventCode } = useEventStore()
+  const { matches, rankings } = useEventStore()
+  const activeId = useEventStore((s) => activeEventId(s, mode))
   const { scouts, settings, schedule, myId, addScout, updateScout, removeScout, setSettings, setSchedule, setMyId } = useScheduleStore()
   const team = useTeam()
   const timeOf = useMatchTimes()
@@ -50,7 +51,7 @@ export function ScoutScheduleTab() {
   const [adminOpen, setAdminOpen] = useState(!schedule)
   const [msg, setMsg] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const eventId = (mode === 'FRC' ? tbaEventKey : ftcEventCode) || 'evento'
+  const eventId = activeId || 'evento'
 
   const pending = matches.filter((m) => m.redScore === null && m.blueScore === null)
   const active = scouts.filter((s) => s.available)

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useScoutStore } from '../../store/useScoutStore'
-import { useEventStore } from '../../store/useEventStore'
+import { activeEventId, useEventStore } from '../../store/useEventStore'
 import { computeTeamStats, numericFieldsOf } from '../../lib/teamStats'
 import { computeOpr, computeOprResidualVariance } from '../../lib/opr'
 import { computeOfficialConsistency } from '../../lib/officialConsistency'
@@ -25,7 +25,7 @@ const BREAKDOWN_LABELS: Record<string, string> = {
 export function Dashboard() {
   const { config, matches } = useScoutStore()
   const eventMatches = useEventStore((s) => s.matches)
-  const eventId = useEventStore((s) => (config.mode === 'FRC' ? s.tbaEventKey : s.ftcEventCode))
+  const eventId = useEventStore((s) => activeEventId(s, config.mode))
   const team = useTeam()
   const stats = useMemo(() => computeTeamStats(matches, config.fields), [matches, config.fields])
 

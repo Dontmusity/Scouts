@@ -14,11 +14,14 @@ export function EventsTab() {
   const {
     tbaApiKey, tbaEventKey, setTbaApiKey, setTbaEventKey, syncFrc,
     ftcSeason, ftcEventCode, setFtcSeason, setFtcEventCode, syncFtc,
+    ftcSource, setFtcSource, toaApiKey, setToaApiKey, toaEventKey, setToaEventKey,
     teams, rankings, matches, syncing, error, scheduleError, lastSyncedAt,
   } = useEventStore()
   const frc = mode === 'FRC'
   const team = useTeam()
-  const code = frc ? tbaEventKey : ftcEventCode
+  const toa = !frc && ftcSource === 'toa'
+  const code = frc ? tbaEventKey : toa ? toaEventKey : ftcEventCode
+  const sourceName = frc ? 'The Blue Alliance' : toa ? 'The Orange Alliance' : 'FTCScout'
   const us = team.number
   const nameOf = (n: number) => teams.find((t) => t.teamNumber === n)?.name ?? ''
   const timeOf = useMatchTimes()
@@ -55,7 +58,7 @@ export function EventsTab() {
           <span className="flex min-w-0 flex-col">
             <span className="text-lg font-bold">Fuentes de datos</span>
             <span className="truncate text-xs text-n75">
-              {frc ? 'The Blue Alliance' : 'FTCScout'} · Nexus
+              {sourceName} · Nexus
               {lastSyncedAt ? ` · sincronizado ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ' · sin sincronizar'}
             </span>
           </span>
@@ -66,8 +69,29 @@ export function EventsTab() {
           <section className="flex flex-col gap-3.5 rounded-[18px] bg-n215 p-[18px]">
             <div className="flex items-center gap-2.5">
               <CloudArrowDownIcon size={24} weight="duotone" className="text-acc-t" />
-              <span className="text-lg font-bold">{frc ? 'The Blue Alliance' : 'FTCScout'}</span>
+              <span className="text-lg font-bold">{sourceName}</span>
             </div>
+            {/* FTC: dos fuentes posibles. FTCScout no pide llave; The Orange Alliance sí. */}
+            {!frc && (
+              <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-n19 p-1" role="radiogroup" aria-label="Fuente de datos FTC">
+                {(
+                  [
+                    ['ftcscout', 'FTCScout'],
+                    ['toa', 'The Orange Alliance'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    role="radio"
+                    aria-checked={ftcSource === id}
+                    className={`min-h-11 rounded-[10px] px-2 text-sm font-bold ${ftcSource === id ? 'bg-acc text-on-acc' : 'text-n75'}`}
+                    onClick={() => setFtcSource(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               {frc ? (
                 <>
@@ -76,6 +100,15 @@ export function EventsTab() {
                   </Field>
                   <Field label="Clave del evento">
                     <input className={`${inputCls} uppercase`} value={tbaEventKey} onChange={(e) => setTbaEventKey(e.target.value.toLowerCase())} placeholder="2026MXMO" />
+                  </Field>
+                </>
+              ) : toa ? (
+                <>
+                  <Field label="Llave de TOA">
+                    <input className={inputCls} value={toaApiKey} onChange={(e) => setToaApiKey(e.target.value)} placeholder="X-TOA-Key" />
+                  </Field>
+                  <Field label="Clave del evento">
+                    <input className={`${inputCls} uppercase`} value={toaEventKey} onChange={(e) => setToaEventKey(e.target.value)} placeholder="2425-USCA-SDQ1" />
                   </Field>
                 </>
               ) : (
@@ -89,6 +122,15 @@ export function EventsTab() {
                 </>
               )}
             </div>
+            {toa && (
+              <p className="text-xs text-n75">
+                La llave se pide gratis en tu cuenta de{' '}
+                <a className="text-acc-t underline" href="https://theorangealliance.org" target="_blank" rel="noreferrer">
+                  theorangealliance.org
+                </a>
+                . La clave del evento es la de su URL (temporada-región-código, p. ej. 2425-USCA-SDQ1). Se guarda solo en este dispositivo.
+              </p>
+            )}
             {frc && (
               <p className="text-xs text-n75">
                 La clave se obtiene gratis en{' '}
@@ -100,10 +142,10 @@ export function EventsTab() {
             )}
             <button
               className="flex min-h-14 items-center justify-center gap-2.5 rounded-[14px] bg-acc font-extrabold text-on-acc disabled:opacity-40"
-              disabled={syncing || !code || (frc && !tbaApiKey)}
+              disabled={syncing || !code || (frc && !tbaApiKey) || (toa && !toaApiKey)}
               onClick={frc ? syncFrc : syncFtc}
             >
-              {frc ? 'Sincronizar con TBA' : 'Sincronizar con FTCScout'}
+              Sincronizar con {frc ? 'TBA' : toa ? 'The Orange Alliance' : 'FTCScout'}
             </button>
 
             {syncing ? (
