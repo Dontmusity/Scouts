@@ -34,6 +34,8 @@ import {
 } from '../lib/scoutSchedule'
 import { Field, inputCls } from './ui'
 import { Mascot, Sparkle } from './brand'
+import { NextHero, gotoScout } from './NextHero'
+import { useNow } from '../lib/useNow'
 
 const hm = (ms: number | null) => (ms ? new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—')
 const btn = 'flex min-h-11 items-center gap-1.5 rounded-[10px] border border-n33 px-3.5 text-sm font-semibold hover:bg-n215 disabled:opacity-40'
@@ -106,7 +108,16 @@ export function ScoutScheduleTab() {
   )
   const subtitle = schedule ? `${schedule.eventId.toUpperCase()} · ${team.name} ${team.number}` : ''
   const unassigned = schedule?.assignments.filter((a) => !a.scoutId).length ?? 0
-  const [now] = useState(() => Date.now())
+  const now = useNow()
+  // Un solo turno "AHORA": el primero que ya empezó (15 min antes) y no ha terminado (10 min después).
+  // El que viene después lleva "SIGUE". Antes las ventanas se traslapaban y salían dos AHORA.
+  const currentIdx = shifts.findIndex((s) => !!s.start && !!s.end && now >= s.start - 15 * 60e3 && now <= s.end + 10 * 60e3)
+  const nextIdx = shifts.findIndex((s, i) => i !== currentIdx && !!s.start && s.start > now && (currentIdx === -1 || i > currentIdx))
+  const [showPast, setShowPast] = useState(false)
+  // Mi siguiente robot: el primero de mis partidos que todavía no se juega.
+  const nextRow = shifts
+    .flatMap((s) => s.rows)
+    .find((r) => !playedSet.has(r.matchNumber) && (r.time === null || r.time > now - 4 * 60e3))
 
   const personal = {
     pdf: () =>
@@ -152,7 +163,7 @@ export function ScoutScheduleTab() {
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 text-left sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Horario de scouting</h1>
+        <h1>Horario de scouting</h1>
         {schedule && <span className="text-sm text-n75">Generado {new Date(schedule.generatedAt).toLocaleString()}</span>}
       </div>
 
@@ -160,7 +171,7 @@ export function ScoutScheduleTab() {
 
       {/* ───────── Mi horario ───────── */}
       <section className="flex flex-col gap-3.5 rounded-[18px] bg-n215 p-[18px]">
-        <span className="text-lg font-bold">Mi horario</span>
+        <h2>Mi horario</h2>
         {!schedule ? (
           <div className="flex items-center gap-4">
           <Mascot kind="telescope" size={84} className="text-acc-t opacity-80" />
@@ -185,16 +196,41 @@ export function ScoutScheduleTab() {
                 <p className="text-sm text-n75">No tienes turnos en este horario.</p>
               ) : (
                 <>
+                  {nextRow && (
+                    <NextHero
+                      label="Tu siguiente"
+                      matchNumber={nextRow.matchNumber}
+                      time={nextRow.time}
+                      now={now}
+                      team={nextRow.teamNumber}
+                      alliance={nextRow.alliance}
+                      station={nextRow.station}
+                      highlight={nextRow.teamNumber === team.number}
+                      actionLabel="Escutear"
+                      onAction={() => gotoScout(nextRow.matchNumber, nextRow.teamNumber)}
+                    />
+                  )}
+                  {(() => {
+                    const pastCount = shifts.filter((s) => !!s.end && now > s.end + 10 * 60e3).length
+                    return pastCount > 0 && !showPast ? (
+                      <button className={`${btn} w-fit`} onClick={() => setShowPast(true)}>
+                        Mostrar turnos terminados ({pastCount})
+                      </button>
+                    ) : null
+                  })()}
                   <div className="flex flex-col gap-3">
                     {shifts.map((s, i) => {
-                      const current = s.start && s.end && now >= s.start - 15 * 60e3 && now <= s.end + 10 * 60e3
+                      const current = i === currentIdx
+                      const upNext = i === nextIdx
                       const past = !!s.end && now > s.end + 10 * 60e3
+                      if (past && !showPast) return null
                       return (
-                        <div key={s.block} className={`flex flex-col gap-1.5 rounded-xl bg-n27 p-3 ${current ? 'outline outline-2 outline-acc' : ''} ${past ? 'opacity-55' : ''}`}>
-                          <span className="text-sm font-extrabold">
-                            Turno {i + 1} · {hm(s.start)}–{hm(s.end)}
-                            {current && <span className="tk-label ml-2 text-[10px] text-acc-t">Ahora</span>}
-                            {past && <span className="ml-2 text-xs font-semibold text-n75">· terminado</span>}
+                        <div key={s.block} className={`flex flex-col gap-1.5 rounded-[14px] p-3 ${current ? 'bg-n27 outline outline-2 outline-acc' : 'bg-n27'} ${past ? 'bg-n165' : ''}`}>
+                          <span className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
+                            Turno {i + 1} · <span className="font-mono tabular-nums">{hm(s.start)}–{hm(s.end)}</span>
+                            {current && <span className="tk-label rounded-[10px] bg-acc px-2 py-0.5 text-xs text-on-acc">Ahora</span>}
+                            {upNext && <span className="tk-label rounded-[10px] border border-acc px-2 py-0.5 text-xs text-acc-t">Sigue</span>}
+                            {past && <span className="text-xs font-semibold text-n75">Terminado</span>}
                           </span>
                           {s.rows.map((r) => (
                             <div key={r.matchNumber} className="grid grid-cols-[48px_84px_64px_minmax(0,1fr)] items-center gap-2 text-[15px]">
@@ -348,7 +384,7 @@ export function ScoutScheduleTab() {
       {schedule && (
         <section className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">Horario general</h2>
+            <h2>Horario general</h2>
             <div className="flex gap-1.5">
               <button className={btn} onClick={general.pdf}>
                 <FilePdfIcon size={18} /> PDF
@@ -384,9 +420,9 @@ export function ScoutScheduleTab() {
                       return (
                         <span
                           key={`${r.alliance}${r.station}`}
-                          className={`rounded-lg px-2 py-1 text-[13px] ${r.alliance === 'red' ? 'bg-bad-t' : 'bg-blu-t'} ${me ? 'outline outline-2 outline-acc' : ''}`}
+                          className={`rounded-[10px] border-2 px-2 py-1 text-sm ${r.alliance === 'red' ? 'border-bad/70 bg-bad-t' : 'border-blu/70 bg-blu-t'} ${me ? 'outline-dashed outline-2 outline-offset-1 outline-acc' : ''}`}
                         >
-                          <b className="font-mono">{r.teamNumber}</b> · {r.scoutId ?? <i className="text-n75">sin scout</i>}
+                          <b className={`rounded-md px-0.5 font-mono tabular-nums ${r.teamNumber === team.number ? 'ring-2 ring-acc' : ''}`}>{r.teamNumber}</b> · {r.scoutId ?? <i className="text-n75">sin scout</i>}
                         </span>
                       )
                     })}

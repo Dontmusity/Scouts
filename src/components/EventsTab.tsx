@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { CaretDownIcon, CheckCircleIcon, ClockIcon, CloudArrowDownIcon, WarningIcon } from '@phosphor-icons/react'
 import { matchTimeLabel, useMatchTimes } from '../lib/matchTime'
+import { useNow } from '../lib/useNow'
+import { NextHero } from './NextHero'
 import { useScoutStore } from '../store/useScoutStore'
 import { useEventStore } from '../store/useEventStore'
 import { useTeam } from '../data/team'
@@ -32,6 +34,11 @@ export function EventsTab() {
   const played = schedule.filter((m) => m.redScore !== null || m.blueScore !== null)
   const hiddenPlayed = !showPlayed && nextNumber !== undefined ? played.length : 0
   const visible = hiddenPlayed ? schedule.filter((m) => !played.includes(m)) : schedule
+  const now = useNow()
+  const ourNext = matches
+    .slice()
+    .sort((a, b) => a.matchNumber - b.matchNumber)
+    .find((m) => m.redScore === null && m.blueScore === null && (m.red.includes(us) || m.blue.includes(us)))
   // Sin datos o con un error, las fuentes van arriba (hay que arreglarlas primero).
   const sourcesFirst = !lastSyncedAt || !!error
   const [sourcesOpen, setSourcesOpen] = useState(!lastSyncedAt || !!error || !!scheduleError)
@@ -144,13 +151,13 @@ export function EventsTab() {
 
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 text-left sm:p-6">
-      <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Eventos</h1>
+      <h1>Eventos</h1>
 
 {sourcesFirst && sourcesBlock}
 
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+          <h2 className="flex items-center gap-2">
             <ClockIcon size={22} weight="duotone" className="text-acc-t" />
             Cronograma
           </h2>
@@ -164,6 +171,20 @@ export function EventsTab() {
             </button>
           )}
         </div>
+        {ourNext && (
+          <NextHero
+            label="Nuestro siguiente"
+            matchNumber={ourNext.matchNumber}
+            time={timeOf(ourNext.matchNumber)?.time ?? null}
+            now={now}
+            team={us}
+            highlight
+            alliance={ourNext.red.includes(us) ? 'red' : 'blue'}
+            station={(ourNext.red.includes(us) ? ourNext.red : ourNext.blue).indexOf(us) + 1}
+            actionLabel="Ver"
+            onAction={() => document.getElementById(`partido-${ourNext.matchNumber}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+          />
+        )}
         {hiddenPlayed > 0 && (
           <button className="min-h-11 w-fit rounded-[10px] border border-n33 px-3.5 text-sm font-semibold" onClick={() => setShowPlayed(true)}>
             Mostrar jugados ({hiddenPlayed})
@@ -176,28 +197,40 @@ export function EventsTab() {
               const ours = m.red.includes(us) || m.blue.includes(us)
               const isNext = m.matchNumber === nextNumber
               const played = m.redScore !== null || m.blueScore !== null
+              // "Mi equipo": siempre el mismo anillo de acento (antes era un subrayado que parecía enlace)
               const teamsOf = (list: number[]) =>
                 list.map((n) => (
-                  <span key={n} className={`font-mono font-bold ${n === us ? 'text-acc-t underline' : ''}`}>
+                  <span key={n} className={`rounded-md px-1 font-mono font-bold tabular-nums ${n === us ? 'ring-2 ring-acc' : ''}`}>
                     {n}
                   </span>
                 ))
+              // Estado de la hora: real (fg), estimada ≈ (warn), oficial (n75)
+              const timeTone = t?.kind === 'actual' ? 'text-fg' : t?.kind === 'estimated' ? 'text-warn' : 'text-n75'
+              const redWon = played && (m.redScore ?? 0) > (m.blueScore ?? 0)
+              const blueWon = played && (m.blueScore ?? 0) > (m.redScore ?? 0)
               return (
                 <div
                   key={m.matchNumber}
-                  className={`grid grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-3 py-2.5 text-[15px] ${isNext ? 'outline outline-2 outline-acc' : ''} ${ours ? 'bg-acc/10' : 'bg-n215'} ${played ? 'opacity-75' : ''}`}
+                  id={`partido-${m.matchNumber}`}
+                  className={`grid min-h-14 scroll-mt-20 grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-[15px] ${isNext ? 'outline outline-2 outline-acc' : ''} ${ours ? 'border-l-[3px] border-acc bg-acc/10' : played ? 'bg-n165' : 'bg-n215'}`}
                 >
-                  <span className="flex flex-col leading-tight">
-                    <span className="font-mono text-base font-bold">P{m.matchNumber}</span>
-                    <span className="whitespace-nowrap font-mono text-xs text-n75">{t ? matchTimeLabel(t) : '—'}</span>
-                    {isNext && <span className="tk-label mt-0.5 text-[10px] text-acc-t">Siguiente</span>}
+                  <span className="flex flex-col items-start leading-tight">
+                    <span className="font-mono text-base font-bold tabular-nums">P{m.matchNumber}</span>
+                    <span className={`whitespace-nowrap font-mono text-xs tabular-nums ${timeTone}`}>{t ? matchTimeLabel(t) : '—'}</span>
+                    {isNext && <span className="tk-label mt-1 rounded-[10px] bg-acc px-1.5 text-xs text-on-acc">Sigue</span>}
                   </span>
-                  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
-                    <span className="flex flex-wrap gap-2 rounded-lg bg-bad-t px-2 py-0.5">{teamsOf(m.red)}</span>
-                    <span className="flex flex-wrap gap-2 rounded-lg bg-blu-t px-2 py-0.5">{teamsOf(m.blue)}</span>
+                  <span className="flex min-w-0 flex-wrap gap-x-2 gap-y-1">
+                    <span className="flex flex-wrap gap-1.5 rounded-[10px] border-2 border-bad/70 bg-bad-t px-1.5 py-0.5">{teamsOf(m.red)}</span>
+                    <span className="flex flex-wrap gap-1.5 rounded-[10px] border-2 border-blu/70 bg-blu-t px-1.5 py-0.5">{teamsOf(m.blue)}</span>
                   </span>
-                  <span className="text-right font-mono text-sm font-bold">
-                    {played ? `${m.redScore ?? '—'}–${m.blueScore ?? '—'}` : ''}
+                  <span className="text-right font-mono text-sm tabular-nums">
+                    {played && (
+                      <>
+                        <span className={redWon ? 'font-bold' : 'text-n75'}>{m.redScore ?? '—'}</span>
+                        <span className="text-n75">–</span>
+                        <span className={blueWon ? 'font-bold' : 'text-n75'}>{m.blueScore ?? '—'}</span>
+                      </>
+                    )}
                   </span>
                 </div>
               )
@@ -216,7 +249,7 @@ export function EventsTab() {
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h2 className="text-lg font-bold">Rankings oficiales</h2>
+        <h2>Rankings oficiales</h2>
         {rankings.length > 0 ? (
           <div className="overflow-hidden rounded-2xl bg-n215">
             <div className="grid grid-cols-[30px_52px_minmax(0,1fr)_58px_42px] sm:grid-cols-[44px_80px_minmax(0,1fr)_80px_56px] gap-2 bg-n19 px-3.5 py-3 text-xs font-bold text-n75">
@@ -229,10 +262,10 @@ export function EventsTab() {
             {rankings.map((r) => (
               <div
                 key={r.teamNumber}
-                className={`grid grid-cols-[30px_52px_minmax(0,1fr)_58px_42px] sm:grid-cols-[44px_80px_minmax(0,1fr)_80px_56px] items-center gap-2 px-3.5 py-3 text-[15px] ${r.teamNumber === us ? 'bg-acc/10' : ''}`}
+                className={`grid grid-cols-[30px_52px_minmax(0,1fr)_58px_42px] sm:grid-cols-[44px_80px_minmax(0,1fr)_80px_56px] items-center gap-2 px-3.5 py-3 text-[15px] ${r.teamNumber === us ? 'border-l-[3px] border-acc bg-acc/10' : ''}`}
               >
                 <span className="font-mono font-bold text-n75">{r.rank}</span>
-                <span className="font-mono font-bold">{r.teamNumber}</span>
+                <span className={`w-fit rounded-md px-1 font-mono font-bold tabular-nums ${r.teamNumber === us ? 'ring-2 ring-acc' : ''}`}>{r.teamNumber}</span>
                 <span className="truncate">{nameOf(r.teamNumber)}</span>
                 <span className="font-mono text-[13px]">
                   {r.wins}-{r.losses}-{r.ties ?? 0}

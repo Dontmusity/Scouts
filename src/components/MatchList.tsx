@@ -5,6 +5,7 @@ import { useEventStore } from '../store/useEventStore'
 import {
   ArrowsLeftRightIcon,
   CopyIcon,
+  DotsThreeIcon,
   DownloadSimpleIcon,
   FileCsvIcon,
   QrCodeIcon,
@@ -119,7 +120,7 @@ export function MatchList() {
   return (
     <div className="mx-auto flex max-w-[980px] flex-col gap-5 p-4 text-left sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Partidos</h1>
+        <h1>Partidos</h1>
         <span className="text-sm text-n75">{matches.length} registros en este dispositivo</span>
       </div>
 
@@ -141,25 +142,32 @@ export function MatchList() {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {exportActions.map(([label, I, onClick]) => (
-          <button
-            key={label}
-            className="flex min-h-11 items-center gap-1.5 rounded-[10px] border border-n33 px-3.5 text-sm font-semibold hover:bg-n215"
-            onClick={onClick}
-          >
-            <I size={18} />
-            {label}
-          </button>
-        ))}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json"
-          className="hidden"
-          onChange={(e) => e.target.files?.[0] && handleImport(e.target.files[0])}
-        />
-      </div>
+      {/* Exportar/importar es de la central: plegado en "Más" para que la lista quede a la vista */}
+      <details className="group">
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-[10px] border border-n33 px-3.5 text-sm font-semibold">
+          <DotsThreeIcon size={18} weight="bold" />
+          Más: exportar / importar
+        </summary>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {exportActions.map(([label, I, onClick]) => (
+            <button
+              key={label}
+              className="flex min-h-11 items-center gap-1.5 rounded-[10px] border border-n33 px-3.5 text-sm font-semibold hover:bg-n215"
+              onClick={onClick}
+            >
+              <I size={18} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </details>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json"
+        className="hidden"
+        onChange={(e) => e.target.files?.[0] && handleImport(e.target.files[0])}
+      />
 
       {importMsg && <p className="text-sm font-bold text-n75">{importMsg}</p>}
 
@@ -186,7 +194,7 @@ export function MatchList() {
                 <div
                   className={`flex h-[54px] w-[54px] flex-col items-center justify-center rounded-xl ${side === 'red' ? 'bg-bad-t' : side === 'blue' ? 'bg-blu-t' : 'bg-n27'}`}
                 >
-                  <span className="text-[10px] font-bold opacity-80">PART.</span>
+                  <span className="text-xs font-bold opacity-80">P</span>
                   <span className="font-mono text-xl font-bold leading-none">{m.matchNumber}</span>
                 </div>
                 <div className="flex min-w-0 flex-col gap-0.5">

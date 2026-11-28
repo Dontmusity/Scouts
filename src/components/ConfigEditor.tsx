@@ -12,9 +12,6 @@ import { MoonIcon, SunIcon, WarningIcon } from '@phosphor-icons/react'
 const ACCENTS: [Accent, string, string][] = [
   ['keet', 'Azul TK', '#0b379b'],
   ['iris', 'Iris', '#4f58cb'],
-  ['ambar', 'Ámbar', 'oklch(0.86 0.16 95)'],
-  ['jade', 'Jade', 'oklch(0.8 0.13 175)'],
-  ['magenta', 'Magenta', 'oklch(0.76 0.17 340)'],
 ]
 
 export function ConfigEditor() {
@@ -72,7 +69,7 @@ export function ConfigEditor() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 text-left">
-      <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Ajustes</h1>
+      <h1>Ajustes</h1>
 
       <section className="flex items-center gap-5 rounded-[20px] bg-n215 p-5">
         {/* Tamán Keet: su mascota; otro equipo: su número (nunca un recuadro de relleno) */}
@@ -94,7 +91,7 @@ export function ConfigEditor() {
           <input
             aria-label="Número del equipo"
             inputMode="numeric"
-            className="w-full min-w-0 rounded-lg bg-transparent text-6xl font-extrabold [font-stretch:62%] focus:outline-2 focus:outline-acc"
+            className="w-full min-w-0 rounded-lg bg-transparent font-mono text-6xl font-bold focus:outline-2 focus:outline-acc"
             value={team.number || ''}
             onChange={(e) => {
               const n = Number(e.target.value.replace(/\D/g, '').slice(0, 6))
@@ -111,7 +108,25 @@ export function ConfigEditor() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">Apariencia</h2>
+        <h2>Juego</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {presets.map((p) => (
+            <button
+              key={p.gameId}
+              className={`rounded-2xl border p-4 text-left ${config.gameId === p.gameId ? 'border-acc bg-acc/10' : 'border-transparent bg-n215'}`}
+              onClick={() => loadPreset(p)}
+            >
+              <p className="font-extrabold">{p.gameName}</p>
+              <p className="text-xs text-n72">
+                {p.mode} · alianzas de {p.mode === 'FRC' ? 3 : 2}
+              </p>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2>Apariencia</h2>
         <div className="inline-flex rounded-2xl bg-n215 p-1">
           {(['dark', 'light'] as const).map((t) => (
             <button
@@ -150,31 +165,19 @@ export function ConfigEditor() {
         ))}
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">Juego</h2>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {presets.map((p) => (
-            <button
-              key={p.gameId}
-              className={`rounded-2xl border p-4 text-left ${config.gameId === p.gameId ? 'border-acc bg-acc/10' : 'border-transparent bg-n215'}`}
-              onClick={() => loadPreset(p)}
-            >
-              <p className="font-extrabold">{p.gameName}</p>
-              <p className="text-xs text-n72">
-                {p.mode} · alianzas de {p.mode === 'FRC' ? 3 : 2}
-              </p>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-          <h2 className="text-lg font-bold">JSON del juego</h2>
-          <span className="text-[13px] text-n75">Define fases y campos del formulario</span>
-        </div>
+      {/* Solo para admin: fases y campos del formulario. Plegado para que no estorbe. */}
+      <details className="group flex flex-col gap-2.5 rounded-[18px] bg-n215 p-[18px]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5">
+          <span className="flex flex-col">
+            <span className="text-lg font-bold">Configuración avanzada (admin)</span>
+            <span className="text-sm text-n75">Fases y campos del formulario, en formato JSON</span>
+          </span>
+          <span className="text-sm font-semibold text-n75 group-open:hidden">Mostrar</span>
+          <span className="hidden text-sm font-semibold text-n75 group-open:inline">Ocultar</span>
+        </summary>
+        <div className="mt-3 flex flex-col gap-2.5">
         <textarea
-          className={`w-full resize-y rounded-[14px] border bg-n12 p-3.5 font-mono text-[12.5px] leading-[1.55] text-fg ${error ? 'border-bad' : 'border-n33'}`}
+          className={`w-full resize-y rounded-[14px] border bg-n12 p-3.5 font-mono text-[13px] leading-[1.55] text-fg ${error ? 'border-bad' : 'border-n33'}`}
           rows={14}
           spellCheck={false}
           value={text}
@@ -186,10 +189,11 @@ export function ConfigEditor() {
             <span className="font-mono text-[13px]">{error}</span>
           </div>
         )}
-        <button className="min-h-14 self-start rounded-[14px] bg-acc px-[22px] font-extrabold text-on-acc" onClick={handleApply}>
+        <button className="min-h-14 self-start rounded-[14px] border border-n33 px-[22px] font-bold" onClick={handleApply}>
           Aplicar configuración
         </button>
-      </section>
+        </div>
+      </details>
 
       {pending && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-5">

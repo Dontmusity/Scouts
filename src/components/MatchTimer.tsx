@@ -14,7 +14,18 @@ const TIMING: Record<GameConfig['mode'], { auto: number; transition: number; tel
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
 /** Cronómetro opcional del partido; avisa el cambio de fase (auto → teleop → endgame) para saltar de pestaña. */
-export function MatchTimer({ mode, onPhase }: { mode: GameConfig['mode']; onPhase: (p: GameField['phase']) => void }) {
+/** Lo que el marcador fijo de Scouting muestra del cronómetro. */
+export type TimerStatus = { running: boolean; clock: string; label: string }
+
+export function MatchTimer({
+  mode,
+  onPhase,
+  onStatus,
+}: {
+  mode: GameConfig['mode']
+  onPhase: (p: GameField['phase']) => void
+  onStatus?: (s: TimerStatus) => void
+}) {
   const T = TIMING[mode]
   const total = T.auto + T.transition + T.teleop
   const [start, setStart] = useState<number | null>(null)
@@ -39,6 +50,17 @@ export function MatchTimer({ mode, onPhase }: { mode: GameConfig['mode']; onPhas
     if (start !== null && elapsed >= total) setStart(null)
   }, [elapsed, total, start])
 
+  const label =
+    elapsed < T.auto ? 'Autónomo' : elapsed < T.auto + T.transition ? 'Transición' : phase === 'endgame' ? 'TeleOp · Endgame' : 'TeleOp'
+  const remaining = elapsed < T.auto ? T.auto - elapsed : elapsed < T.auto + T.transition ? T.auto + T.transition - elapsed : total - elapsed
+  const clock = fmt(Math.ceil(remaining))
+
+  // Solo avisa cuando cambia lo que se ve (cada segundo), no en cada tick de 250 ms.
+  useEffect(() => {
+    onStatus?.({ running: start !== null, clock, label })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start !== null, clock, label])
+
   if (start === null)
     return (
       <div className="rounded-[14px] bg-n215 px-4 py-3.5">
@@ -62,15 +84,12 @@ export function MatchTimer({ mode, onPhase }: { mode: GameConfig['mode']; onPhas
       </div>
     )
 
-  const label =
-    elapsed < T.auto ? 'Autónomo' : elapsed < T.auto + T.transition ? 'Transición' : phase === 'endgame' ? 'TeleOp · Endgame' : 'TeleOp'
-  const remaining = elapsed < T.auto ? T.auto - elapsed : elapsed < T.auto + T.transition ? T.auto + T.transition - elapsed : total - elapsed
   const pct = (n: number) => `${((n / total) * 100).toFixed(1)}%`
 
   return (
     <div className="flex flex-col gap-2.5 rounded-[14px] bg-n215 px-4 py-3.5">
       <div className="flex items-center gap-3.5">
-        <span className="font-mono text-[34px] font-bold leading-none">{fmt(Math.ceil(remaining))}</span>
+        <span className="font-mono text-[34px] font-bold leading-none tabular-nums">{clock}</span>
         <span className="flex flex-1 flex-col">
           <span className="text-[15px] font-bold">{label}</span>
           <span className="text-xs text-n75">Transcurrido {fmt(elapsed)}</span>

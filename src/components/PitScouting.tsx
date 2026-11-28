@@ -52,7 +52,7 @@ export function PitScouting() {
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-8 text-left sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Pit</h1>
+        <h1>Pit</h1>
         <span className="text-sm text-n75">
           {done} de {teams.length} escuteados
         </span>
@@ -175,7 +175,7 @@ function PitForm({
       >
         <div className="flex items-start justify-between gap-2.5">
           <div>
-            <p className="text-[26px] font-extrabold [font-stretch:80%]">Equipo {team.teamNumber}</p>
+            <p className="font-mono text-[26px] font-bold">{team.teamNumber}</p>
             {team.name && <p className="text-n75">{team.name}</p>}
             {pitLocation && <p className="text-sm font-bold text-acc-t">Pit {pitLocation}</p>}
           </div>

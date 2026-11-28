@@ -71,10 +71,18 @@ Cada diferencia relevante entre la captura y la referencia es un hallazgo de la 
 ### C. Identidad visual (manual de Tamán Keet)
 - **Paleta:** Azul TamanKeet `#0B379B` (marca, bandas), Baby Blue `#41AEF4` (acento en oscuro), Iris `#4F58CB` (FTC / secundario), Blanco. Usa siempre los tokens (`bg-brand`, `bg-acc`, `text-acc-t`, `bg-n215`…), nunca hex sueltos en componentes.
 - Rojo/azul de alianza (`bg-bad-t`, `bg-blu-t`) solo para alianzas, nunca como decoración.
-- **Tipografía:** títulos `h1`/`h2` en Grenze Gotisch (sustituto de Obra Letra, ya global); etiquetas en mayúsculas con `.tk-label` (Michroma, sustituto de Bank Gothic) — solo textos cortos, nunca párrafos ni la navegación; cuerpo en Archivo; números en JetBrains Mono.
+- **Tipografía (elegida por Nova, Pulgar y Marcador tras ver una muestra real):** títulos `h1`/`h2` en Grenze Gotisch (linaje de Obra Letra; h1 28/32, h2 22 en 700; nunca siglas ni tablas en gótica); etiquetas `.tk-label` en Michroma (eco de Bank Gothic), **solo letras** y máx. 3 palabras — horas y números al lado en mono; cuerpo en Atkinson Hyperlegible Next (distingue I/l/1 al sol); números en JetBrains Mono, siempre tabulares. Escala: 12 / 14 / 16–17 / 22 / 32 / 44, nada por debajo de 12 px.
 - **Ilustraciones:** dibujo de línea blanca (estrellas, planetas, robot mascota, cohete, telescopio). Fondo `.tk-space` muy tenue; la mascota (`<Mascot kind=…>` de `src/components/brand.tsx`) solo en estados vacíos o pantallas de éxito, nunca compitiendo con datos.
 - Logo estrella en encabezado; logo neón (`.tk-neon`) solo en espacios de marca grandes.
 - Nada de emojis como íconos: usa Phosphor (`@phosphor-icons/react`) o las piezas de `brand.tsx` (p. ej. `<Sparkle>` para comprometidos).
+
+### C2. Acuerdos del equipo de diseño
+- Scouting en teléfono: marcador fijo arriba (banda de marca de 56 px: logo · doble línea · P# · equipo · alianza · reloj) y barra fija abajo con fase ◀ ▶ y **Guardar siempre visible** en `bg-acc`, que dice qué falta y pasa a verde 600 ms al confirmar. El partido en curso se guarda como borrador.
+- Una sola banda de marca por pantalla: la tarjeta "Tu siguiente" / "Nuestro siguiente partido". Dentro de listas, solo contorno + chip "SIGUE"/"AHORA" de 12 px; un solo "AHORA" con reloj compartido (`useNow`).
+- "Mi equipo" siempre con `ring-2 ring-acc` en el número y fila con `border-l-[3px] border-acc`; nunca subrayado. Chips de alianza con relleno `-t` + borde de 2 px.
+- Estados honestos: hora real (fg) / estimada ≈ (warn) / oficial (n75); jugado con fondo `bg-n165` y marcador, nunca `opacity`; sin datos = estado vacío con instrucción, nunca barras en 0.
+- Movimiento solo al cambiar de estado, una vez, ≤ 800 ms, nunca en bucle sobre datos, y todo dentro de `prefers-reduced-motion: no-preference`.
+- Solo dos acentos: Azul TK (FRC) e Iris (FTC). Verde y ámbar solo como estado, nunca como superficie de acción.
 
 ### D. Consistencia
 - Mismos radios (12–18 px), mismos espaciados (`gap-2`/`gap-3`/`gap-5`), mismos tamaños de botón entre pantallas.

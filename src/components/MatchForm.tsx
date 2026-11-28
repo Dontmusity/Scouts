@@ -7,15 +7,16 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   CheckIcon,
+  ClockCounterClockwiseIcon,
   FloppyDiskIcon,
   InfoIcon,
   LinkIcon,
   WarningIcon,
 } from '@phosphor-icons/react'
 import { useTeam, mayaGlyphs, BRAND } from '../data/team'
-import { logoStar } from './brand'
+import { logoNeon, logoStar } from './brand'
 import { FieldRenderer, fieldHint, isWideField } from './FieldRenderer'
-import { MatchTimer } from './MatchTimer'
+import { MatchTimer, type TimerStatus } from './MatchTimer'
 import { TeamPicker } from './TeamPicker'
 import { QrCode } from './QrCode'
 import { compressMatch } from '../lib/qr'
@@ -32,22 +33,73 @@ const phaseLabel: Record<GameField['phase'], string> = {
   pit: 'Pit',
   subjective: 'Subjetivo',
 }
+/** Etiquetas cortas para que las 5 fases quepan a 390 px sin scroll. */
+const phaseShort: Partial<Record<GameField['phase'], string>> = {
+  prematch: 'Inicio',
+  auto: 'Auto',
+  teleop: 'Tele',
+  endgame: 'Final',
+  subjective: 'Notas',
+}
+
+type Draft = { matchNumber: string; teamNumber: string; values: Record<string, number | boolean | string>; phaseIdx: number }
+const draftKey = (gameId: string) => `scouting-draft-${gameId}`
+
+/** Borrador del partido en curso: sobrevive a cambiar de pestaña y a recargar la app. */
+function readDraft(gameId: string): Draft | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(draftKey(gameId)) ?? 'null') as Draft | null
+    return d && typeof d === 'object' && d.values && typeof d.values === 'object' ? d : null
+  } catch {
+    return null
+  }
+}
 
 export function MatchForm() {
   const { config, matches, addMatch } = useScoutStore()
-  const [matchNumber, setMatchNumber] = useState('')
-  const [teamNumber, setTeamNumber] = useState('')
+  const [draft] = useState(() => readDraft(config.gameId))
+  const [matchNumber, setMatchNumber] = useState(draft?.matchNumber ?? '')
+  const [teamNumber, setTeamNumber] = useState(draft?.teamNumber ?? '')
+  // Aviso "Borrador recuperado" solo si el borrador traía algo capturado.
+  const [restored, setRestored] = useState(
+    !!draft && (!!draft.matchNumber || !!draft.teamNumber || Object.keys(draft.values).length > 0),
+  )
   // Si el dispositivo ya eligió su ID en Horario, ese es el nombre de Scout (columna scoutName del CSV).
   const [scoutName, setScoutName] = useState(() => useScheduleStore.getState().myId)
   const schedule = useScheduleStore((s) => s.schedule)
   const myId = useScheduleStore((s) => s.myId)
-  const [values, setValues] = useState<Record<string, number | boolean | string>>({})
+  const [values, setValues] = useState<Record<string, number | boolean | string>>(draft?.values ?? {})
   const [savedMatch, setSavedMatch] = useState<MatchEntry | null>(null)
   const [saving, setSaving] = useState(false)
   const [autofilled, setAutofilled] = useState(false)
   const eventMatches = useEventStore((s) => s.matches)
   const eventTeams = useEventStore((s) => s.teams)
-  const [phaseIdx, setPhaseIdx] = useState(0)
+  const [phaseIdx, setPhaseIdx] = useState(draft?.phaseIdx ?? 0)
+  const [timer, setTimer] = useState<TimerStatus | null>(null)
+
+  // Desde "Tu siguiente → Escutear" en Horario: llena partido y equipo.
+  useEffect(() => {
+    const fill = (e: Event) => {
+      const d = (e as CustomEvent<{ matchNumber: number; teamNumber?: number }>).detail
+      setMatchNumber(String(d.matchNumber))
+      if (d.teamNumber) setTeamNumber(String(d.teamNumber))
+      window.scrollTo({ top: 0 })
+    }
+    window.addEventListener('tk:goto-scout', fill)
+    return () => window.removeEventListener('tk:goto-scout', fill)
+  }, [])
+  const [confirming, setConfirming] = useState(false)
+
+  // Guarda el borrador en cada cambio (es pequeño; localStorage es síncrono y barato).
+  useEffect(() => {
+    try {
+      const empty = !matchNumber && !teamNumber && Object.keys(values).length === 0
+      if (empty) localStorage.removeItem(draftKey(config.gameId))
+      else localStorage.setItem(draftKey(config.gameId), JSON.stringify({ matchNumber, teamNumber, values, phaseIdx } satisfies Draft))
+    } catch {
+      /* sin almacenamiento disponible: el formulario sigue funcionando */
+    }
+  }, [matchNumber, teamNumber, values, phaseIdx, config.gameId])
   const team = useTeam()
   const timeOf = useMatchTimes()
 
@@ -143,11 +195,16 @@ export function MatchForm() {
       values,
     }
     await addMatch(entry)
+    // Confirmación: el botón pasa a verde "Guardado" 600 ms (verde = ya está guardado) y luego la pantalla de éxito.
+    setConfirming(true)
+    await new Promise((r) => setTimeout(r, 600))
+    setConfirming(false)
     setValues({})
     setMatchNumber('')
     setTeamNumber('')
     setSavedMatch(entry)
     setPhaseIdx(0)
+    setRestored(false)
     setSaving(false)
   }
 
@@ -203,46 +260,88 @@ export function MatchForm() {
     return typeof v === 'number' ? String(v) : '0'
   }
 
-  const saveButton = (
+  // Qué falta para poder guardar (se dice en el botón en vez de solo atenuarlo)
+  const missing = !m ? 'Falta # partido' : !t ? 'Falta # equipo' : null
+  const station = round && side ? round[side].findIndex((n) => String(n) === t) + 1 : 0
+  const allianceText = side ? `${side === 'red' ? 'Roja' : 'Azul'}${station ? ` ${station}` : ''}` : null
+
+  const saveButton = (wide: boolean) => (
     <button
-      className="flex min-h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-grn text-[19px] font-extrabold text-on-grn disabled:opacity-40"
-      disabled={saving || !m || !t}
+      className={`flex h-14 items-center justify-center gap-2 rounded-[14px] px-4 font-extrabold transition-colors duration-150 ${wide ? 'w-full' : 'flex-1'} ${
+        confirming ? 'bg-grn text-on-grn' : missing ? 'bg-n27 text-n75' : 'bg-acc text-on-acc'
+      }`}
+      disabled={saving || !!missing || confirming}
       onClick={handleSave}
     >
-      <FloppyDiskIcon size={22} weight="bold" />
-      Guardar partido
+      {confirming ? <CheckIcon size={22} weight="bold" /> : <FloppyDiskIcon size={22} weight="bold" />}
+      <span className="truncate">{confirming ? 'Guardado' : missing ?? 'Guardar partido'}</span>
     </button>
   )
   const dupWarning = isDup && (
-    <div className="flex items-center gap-2.5 rounded-xl bg-bad-t px-3.5 py-3 text-sm">
+    <div className="flex items-center gap-2.5 rounded-[14px] bg-bad-t px-3.5 py-3 text-sm">
       <WarningIcon size={20} weight="duotone" className="shrink-0" />
       Ya guardaste el partido {m} del equipo {t}. Si guardas otra vez quedará duplicado.
     </div>
   )
+  const isTK = team.number === BRAND.number
+  const doubleRule = (h: string) => (
+    <span aria-hidden className={`relative z-10 flex ${h} shrink-0 gap-[3px]`}>
+      <span className="w-[2px] bg-white/80" />
+      <span className="w-[2px] bg-white/80" />
+    </span>
+  )
+  // Siguiente partido desde la pantalla Guardado: si el horario dice qué robot me toca, también llena el equipo.
+  const nextNum = savedMatch && /^\d+$/.test(savedMatch.matchNumber) ? Number(savedMatch.matchNumber) + 1 : null
+  const nextTurn = nextNum !== null ? myRows.find((a) => a.matchNumber === nextNum) : undefined
 
   return (
-    <div className="mx-auto grid max-w-[1240px] items-start gap-6 p-4 pb-8 text-left sm:p-6 desk:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="mx-auto grid max-w-[1240px] items-start gap-6 px-4 pb-40 text-left sm:p-6 sm:pb-28 desk:grid-cols-[minmax(0,1fr)_320px] desk:pb-8">
       <div className="flex min-w-0 flex-col gap-4">
-        {/* Banda de marca */}
-        <div data-chrome className="tk-space relative flex min-h-[84px] items-center gap-3.5 overflow-hidden rounded-[18px] bg-brand px-[18px] py-3.5">
-          {/* Composición del banner del manual: logo · doble línea · nombre */}
-          {team.number === BRAND.number && (
-            <>
-              <img src={logoStar} alt="" className="relative z-10 h-12 w-12 shrink-0 object-contain" />
-              <span aria-hidden className="relative z-10 flex h-12 shrink-0 gap-[3px]">
-                <span className="w-[2px] bg-white/80" />
-                <span className="w-[2px] bg-white/80" />
+        {/* Teléfono: marcador fijo del partido (es la banda de marca a 56 px): logo · doble línea · P# · equipo · alianza · reloj */}
+        <div
+          data-chrome
+          className="tk-space sticky top-0 z-20 -mx-4 flex h-14 items-center gap-2.5 overflow-hidden bg-brand px-4 sm:hidden"
+        >
+          {isTK && <img src={logoStar} alt="" className="relative z-10 h-7 w-7 shrink-0 object-contain" />}
+          {isTK && doubleRule('h-7')}
+          {side && <span aria-hidden className={`relative z-10 h-8 w-1 shrink-0 rounded-full ${side === 'red' ? 'bg-bad' : 'bg-blu'}`} />}
+          <span className="relative z-10 min-w-0 flex-1 truncate font-mono text-[17px] font-bold tabular-nums">
+            {m || t ? (
+              <>
+                P{m || '—'} · {t || 'elige equipo'}
+                {allianceText && <span className="text-n75"> · {allianceText}</span>}
+              </>
+            ) : (
+              <span className="text-n75">Elige partido y equipo</span>
+            )}
+          </span>
+          <span className="relative z-10 flex shrink-0 flex-col items-end leading-tight">
+            {timer?.running ? (
+              <>
+                <span className="font-mono text-[17px] font-bold tabular-nums">{timer.clock}</span>
+                <span className="text-xs text-n75">{timer.label}</span>
+              </>
+            ) : (
+              <span className="text-xs font-semibold text-n75">
+                {phaseShort[phase] ?? phaseLabel[phase]} · {phaseIdx + 1}/{phases.length}
               </span>
-            </>
-          )}
+            )}
+          </span>
+        </div>
+
+        {/* iPad y compu: banda grande de marca (composición del banner del manual) */}
+        <div data-chrome className="tk-space relative hidden min-h-[84px] items-center gap-3.5 overflow-hidden rounded-[18px] bg-brand px-[18px] py-3.5 sm:flex">
+          {isTK && <img src={logoStar} alt="" className="relative z-10 h-12 w-12 shrink-0 object-contain" />}
+          {isTK && doubleRule('h-12')}
           <div className="relative z-10 flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="tk-label text-[11px] text-n75">{team.name}</span>
-            <span className="tk-display truncate text-[22px] font-bold leading-tight sm:text-[28px]">
-              {config.gameName} · Partido {m || '—'}
+            <span className="tk-label text-xs text-n75">{team.name}</span>
+            <span className="tk-display truncate text-[28px] font-bold leading-tight">
+              {config.gameName}
+              {m ? ` · Partido ${m}` : ''}
             </span>
             {when && <span className="font-mono text-sm font-bold text-n75">{when}</span>}
           </div>
-          <span className="tk-maya relative z-10 hidden text-[26px] tracking-[4px] sm:inline" aria-hidden>
+          <span className="tk-maya relative z-10 text-[26px] tracking-[4px]" aria-hidden>
             {mayaGlyphs(team.number).join('')}
           </span>
           <span aria-hidden className="tk-outline pointer-events-none absolute -bottom-6 -right-2 text-[128px] text-n33">
@@ -250,46 +349,77 @@ export function MatchForm() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-[32px] font-extrabold [font-stretch:75%]">Captura de partido</h1>
-          <span className="text-sm text-n75">
+        <h1 className="sr-only">Captura de partido</h1>
+        <div className="hidden flex-wrap items-baseline justify-between gap-3 sm:flex">
+          <span className="tk-display text-[32px] font-bold leading-tight" aria-hidden>Captura de partido</span>
+          <span className="hidden text-sm text-n75 sm:inline">
             Fase {phaseIdx + 1} de {phases.length}
           </span>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.3fr)] gap-2">
+        {restored && (
+          <div className="flex items-center gap-2.5 rounded-[14px] border border-acc/40 bg-acc/10 px-3.5 py-2.5 text-sm">
+            <ClockCounterClockwiseIcon size={20} weight="duotone" className="shrink-0 text-acc-t" />
+            <span className="flex-1">
+              Borrador recuperado{m ? ` · P${m}` : ''}
+              {t ? ` · ${t}` : ''}. Sigue donde te quedaste.
+            </span>
+            <button className="min-h-11 rounded-[10px] px-2 text-sm font-semibold text-n75" onClick={() => setRestored(false)}>
+              Ok
+            </button>
+          </div>
+        )}
+
+        {/* Lo personal primero: el robot que te toca según el horario, a un toque */}
+        {myTurn && !(String(myTurn.matchNumber) === m && String(myTurn.teamNumber) === t) && (
+          <button
+            className={`flex min-h-14 items-center gap-3 rounded-[14px] border-l-4 bg-n215 px-3.5 py-2.5 text-left ${myTurn.alliance === 'red' ? 'border-bad' : 'border-blu'}`}
+            onClick={() => {
+              setMatchNumber(String(myTurn.matchNumber))
+              setTeamNumber(String(myTurn.teamNumber))
+            }}
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="tk-label text-xs text-acc-t">Te toca</span>
+              <span className="font-mono text-[22px] font-bold tabular-nums">
+                P{myTurn.matchNumber} · {myTurn.teamNumber}
+                <span className="text-base text-n75">
+                  {' '}
+                  · {myTurn.alliance === 'red' ? 'Roja' : 'Azul'} {myTurn.station}
+                </span>
+              </span>
+            </span>
+            <span className="shrink-0 text-sm font-bold text-acc-t">Llenar</span>
+          </button>
+        )}
+
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-2">
           {(
             [
-              ['# Partido', matchNumber, setMatchNumber, true, ''],
-              ['# Equipo', teamNumber, setTeamNumber, true, String(team.number)],
-              ['Scout', scoutName, setScoutName, false, 'Tu nombre'],
+              ['# Partido', matchNumber, setMatchNumber],
+              ['# Equipo', teamNumber, setTeamNumber],
             ] as const
-          ).map(([label, value, set, numeric, placeholder]) => (
+          ).map(([label, value, set]) => (
             <label key={label} className="flex min-w-0 flex-col gap-1.5 text-xs font-semibold text-n75">
               {label}
               <input
-                className={`h-14 w-full min-w-0 rounded-xl border border-n33 bg-n215 px-3 text-fg focus:outline-2 focus:outline-offset-1 focus:outline-acc ${numeric ? 'font-mono text-[22px] font-bold' : 'text-[17px] font-semibold'}`}
-                inputMode={numeric ? 'numeric' : undefined}
-                placeholder={placeholder}
+                className="h-16 w-full min-w-0 rounded-[14px] border border-n33 bg-n215 px-3 font-mono text-[26px] font-bold text-fg tabular-nums focus:outline-2 focus:outline-offset-1 focus:outline-acc"
+                inputMode="numeric"
                 value={value}
                 onChange={(e) => set(e.target.value)}
               />
             </label>
           ))}
         </div>
-
-        {myTurn && !(String(myTurn.matchNumber) === m && String(myTurn.teamNumber) === t) && (
-          <button
-            className="flex min-h-12 items-center gap-2 rounded-xl bg-acc/15 px-3.5 text-left text-sm font-bold"
-            onClick={() => {
-              setMatchNumber(String(myTurn.matchNumber))
-              setTeamNumber(String(myTurn.teamNumber))
-            }}
-          >
-            Según tu horario te toca: P{myTurn.matchNumber} · equipo {myTurn.teamNumber} ({myTurn.alliance === 'red' ? 'Roja' : 'Azul'}{' '}
-            {myTurn.station}) — tocar para llenar
-          </button>
-        )}
+        <label className="flex items-center gap-2 text-sm font-semibold text-n75">
+          Scout
+          <input
+            className="h-11 min-w-0 flex-1 rounded-[10px] border border-n33 bg-n215 px-3 text-base font-semibold text-fg focus:outline-2 focus:outline-offset-1 focus:outline-acc"
+            placeholder="Tu ID (como en el horario)"
+            value={scoutName}
+            onChange={(e) => setScoutName(e.target.value)}
+          />
+        </label>
 
         <TeamPicker value={teamNumber} onPick={setTeamNumber} />
 
@@ -354,7 +484,7 @@ export function MatchForm() {
                       <span className="min-w-0 flex-1 truncate text-xs text-n75">{nameOf(n)}</span>
                       {badge && (
                         <span
-                          className={`rounded-full px-[7px] py-0.5 text-[11px] font-extrabold ${selected ? 'bg-acc text-on-acc' : badge === 'Guardado' ? 'bg-grn text-on-grn' : 'bg-n27'}`}
+                          className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${selected ? 'bg-acc text-on-acc' : badge === 'Guardado' ? 'bg-grn text-on-grn' : 'bg-n27'}`}
                         >
                           {badge}
                         </span>
@@ -369,24 +499,26 @@ export function MatchForm() {
 
         <MatchTimer
           mode={config.mode}
+          onStatus={setTimer}
           onPhase={(p) => {
             const i = (phases as string[]).indexOf(p)
             if (i >= 0) setPhaseIdx(i)
           }}
         />
 
-        {/* Pestañas de fase */}
-        <div className="sticky -top-px z-[5] -mx-1 flex gap-1.5 overflow-x-auto bg-n12 px-1 py-1.5">
+        {/* Fases: las 5 caben sin scroll horizontal */}
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${phases.length}, minmax(0, 1fr))` }}>
           {phases.map((p, i) => {
             const active = i === phaseIdx
             return (
               <button
                 key={p}
-                className={`flex min-h-12 flex-[1_0_auto] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-[15px] font-bold ${active ? 'border-acc bg-acc text-on-acc' : 'border-n215 bg-n215'}`}
+                aria-pressed={active}
+                className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-[14px] border px-1 text-sm font-bold leading-tight ${active ? 'border-acc bg-acc text-on-acc' : 'border-n33 bg-n215'}`}
                 onClick={() => setPhaseIdx(i)}
               >
-                <span className="font-mono text-xs opacity-70">{phaseDone(p) && !active ? '✓' : i + 1}</span>
-                {phaseLabel[p]}
+                <span className="font-mono text-xs opacity-75">{phaseDone(p) && !active ? '✓' : i + 1}</span>
+                <span className="w-full truncate text-center">{phaseShort[p] ?? phaseLabel[p]}</span>
               </button>
             )
           })}
@@ -413,31 +545,28 @@ export function MatchForm() {
             ))}
         </div>
 
-        <div className="flex gap-2">
-          {phaseIdx > 0 && (
-            <button className="flex min-h-14 items-center gap-2 rounded-[14px] bg-n27 px-[18px] font-bold" onClick={() => setPhaseIdx(phaseIdx - 1)}>
-              <CaretLeftIcon size={18} weight="bold" />
-              {phaseLabel[phases[phaseIdx - 1]]}
-            </button>
-          )}
-          {phaseIdx < phases.length - 1 && (
-            <button
-              className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-[14px] bg-n27 px-[18px] font-bold"
-              onClick={() => setPhaseIdx(phaseIdx + 1)}
-            >
-              Siguiente: {phaseLabel[phases[phaseIdx + 1]]}
-              <CaretRightIcon size={18} weight="bold" />
-            </button>
-          )}
-        </div>
+        {dupWarning && <div className="desk:hidden">{dupWarning}</div>}
+      </div>
 
-        {/* Teléfono/iPad: Guardar en línea al final de la última fase — nunca flotando sobre el mapa (iPhone SE) */}
-        {phaseIdx === phases.length - 1 && (
-          <div className="flex flex-col gap-2.5 pb-2 desk:hidden">
-            {dupWarning}
-            {saveButton}
-          </div>
-        )}
+      {/* Teléfono e iPad: barra fija al alcance del pulgar — fase anterior/siguiente y Guardar siempre visible */}
+      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 flex gap-2 border-t border-n33 bg-n165/95 px-4 py-2.5 backdrop-blur sm:bottom-0 sm:left-24 desk:hidden">
+        <button
+          aria-label="Fase anterior"
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] bg-n27 disabled:opacity-40"
+          disabled={phaseIdx === 0}
+          onClick={() => setPhaseIdx(phaseIdx - 1)}
+        >
+          <CaretLeftIcon size={22} weight="bold" />
+        </button>
+        <button
+          aria-label="Fase siguiente"
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] bg-n27 disabled:opacity-40"
+          disabled={phaseIdx >= phases.length - 1}
+          onClick={() => setPhaseIdx(phaseIdx + 1)}
+        >
+          <CaretRightIcon size={22} weight="bold" />
+        </button>
+        {saveButton(false)}
       </div>
 
       {/* Compu: panel de resumen con Guardar fijo */}
@@ -461,40 +590,52 @@ export function MatchForm() {
           ))}
         </div>
         {dupWarning}
-        {saveButton}
+        {saveButton(true)}
       </aside>
 
+      {/* Guardado: el momento de marca. El botón "Siguiente partido" responde desde el primer cuadro; el destello va solo detrás. */}
       {savedMatch && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-[18px] overflow-auto bg-n165 p-6 text-center">
-          <span aria-hidden className="tk-outline pointer-events-none absolute inset-x-0 -bottom-[0.12em] text-[min(46vw,340px)] text-n27">
+        <div
+          data-chrome
+          className="tk-space tk-saved fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 overflow-auto bg-brand p-6 text-center"
+        >
+          <span aria-hidden className="tk-outline pointer-events-none absolute inset-x-0 -bottom-[0.12em] text-[min(46vw,340px)] text-white/15">
             {team.number}
           </span>
-          <div className="relative flex h-[72px] w-[72px] items-center justify-center rounded-full bg-grn text-on-grn">
-            <CheckIcon size={38} weight="bold" />
-          </div>
-          <p className="relative text-[34px] font-extrabold [font-stretch:80%]">Guardado</p>
+          {isTK ? (
+            <img src={logoNeon} alt="" className="tk-neon tk-flash relative h-24 w-auto" />
+          ) : (
+            <span className="relative flex h-[72px] w-[72px] items-center justify-center rounded-full bg-grn text-on-grn">
+              <CheckIcon size={38} weight="bold" />
+            </span>
+          )}
+          <p role="status" className="tk-display relative text-[44px] font-bold leading-none">Guardado</p>
+          <span aria-hidden className="tk-rule relative flex w-[120px] flex-col gap-[3px]">
+            <span className="h-[2px] bg-white/80" />
+            <span className="h-[2px] bg-white/80" />
+          </span>
           <p className="relative text-[17px] text-n75">
-            Partido <b className="font-mono text-fg">{savedMatch.matchNumber}</b> · Equipo{' '}
-            <b className="font-mono text-fg">{savedMatch.teamNumber}</b>
+            Partido <b className="font-mono text-fg tabular-nums">{savedMatch.matchNumber}</b> · Equipo{' '}
+            <b className="font-mono text-fg tabular-nums">{savedMatch.teamNumber}</b>
             {timeOf(savedMatch.matchNumber) && ` · ${matchTimeLabel(timeOf(savedMatch.matchNumber))}`}
           </p>
           <div className="relative rounded-[14px] bg-white p-3.5">
             <QrCode text={compressMatch(savedMatch)} />
           </div>
-          <p className="relative max-w-[34ch] text-sm text-n75">
-            Que la central lo escanee en Partidos → Escanear QR. No necesita internet.
-          </p>
+          <p className="relative max-w-[34ch] text-sm text-n75">Que la central lo escanee en Partidos → Escanear QR. No necesita internet.</p>
           <div className="relative flex w-full max-w-[340px] flex-col gap-2">
-            {/^\d+$/.test(savedMatch.matchNumber) && (
+            {nextNum !== null && (
               <button
-                className="min-h-[60px] rounded-[14px] bg-acc text-[17px] font-extrabold text-on-acc"
+                className="min-h-[60px] rounded-[14px] bg-acc px-3 text-[17px] font-extrabold text-on-acc"
                 onClick={() => {
-                  setMatchNumber(String(Number(savedMatch.matchNumber) + 1))
+                  setMatchNumber(String(nextNum))
+                  if (nextTurn) setTeamNumber(String(nextTurn.teamNumber))
                   setSavedMatch(null)
                 }}
               >
-                Siguiente partido ({Number(savedMatch.matchNumber) + 1}
-                {timeOf(Number(savedMatch.matchNumber) + 1) && ` · ${matchTimeLabel(timeOf(Number(savedMatch.matchNumber) + 1))}`})
+                Siguiente partido · P{nextNum}
+                {nextTurn ? ` · ${nextTurn.teamNumber}` : ''}
+                {timeOf(nextNum) && ` · ${matchTimeLabel(timeOf(nextNum))}`}
               </button>
             )}
             <button className="min-h-14 rounded-[14px] bg-n27 font-bold" onClick={() => setSavedMatch(null)}>

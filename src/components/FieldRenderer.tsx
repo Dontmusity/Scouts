@@ -104,7 +104,7 @@ export function FieldRenderer({ field, value, onChange }: Props) {
                 onClick={() => onChange(n === i ? 0 : i)}
               >
                 <StarIcon size={20} weight={on ? 'fill' : 'regular'} />
-                <span className="font-mono text-[11px] font-bold">{i}</span>
+                <span className="font-mono text-xs font-bold">{i}</span>
               </button>
             )
           })}

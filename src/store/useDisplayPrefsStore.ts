@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type Theme = 'dark' | 'light'
-export type Accent = 'keet' | 'iris' | 'ambar' | 'jade' | 'magenta'
+export type Accent = 'keet' | 'iris'
 
 interface DisplayPrefsState {
   showNicknames: boolean
@@ -36,13 +36,13 @@ export const useDisplayPrefsStore = create<DisplayPrefsState>()(
     {
       name: 'scouting-display-prefs',
       // v1: identidad visual Tamán Keet — los acentos anteriores pasan a la paleta oficial.
-      // v2: "Azul Tec" se reemplaza por "Azul TK" (el azul oficial).
-      version: 2,
-      migrate: (state, version) => {
+      // v3: solo la paleta del manual — Azul TK (FRC) e Iris (FTC). Cualquier acento viejo
+      // (Azul Tec, Ámbar, Jade, Magenta) pasa al oficial de su programa.
+      version: 3,
+      migrate: (state) => {
         const s = state as DisplayPrefsState & { accFRC: string; accFTC: string }
-        if (version < 1) return { ...s, accFRC: 'keet', accFTC: 'iris' }
-        const fix = (a: string) => (a === 'tec' ? 'keet' : a) as Accent
-        return { ...s, accFRC: fix(s.accFRC), accFTC: fix(s.accFTC) }
+        const ok = (a: string, def: Accent): Accent => (a === 'keet' || a === 'iris' ? a : def)
+        return { ...s, accFRC: ok(s.accFRC, 'keet'), accFTC: ok(s.accFTC, 'iris') }
       },
     },
   ),

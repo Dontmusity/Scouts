@@ -106,7 +106,7 @@ export function Picklist({ teams: roster, eventId }: { teams: PredictorTeam[]; e
                     <div className="flex items-baseline gap-2">
                       <span className="font-mono font-bold">{t.teamNumber}</span>
                       <span className="flex-1 truncate text-[13px]">{namesByNumber.get(t.teamNumber)}</span>
-                      {v > 0 && <span className="text-[11px] text-n75">{v} votos</span>}
+                      {v > 0 && <span className="text-xs text-n75">{v} votos</span>}
                     </div>
                     {/* El drag HTML5 nativo no funciona por gestos táctiles en
                         iOS Safari / Chrome Android — este <select> nativo es
